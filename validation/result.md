@@ -13,6 +13,16 @@
   build id のないライブラリで NULL を読んでいた（世代に関係しない）→ `--build-id=sha1` でリンクし、`mesa-patches/0005` で安全側に。
 - 5 回目: Adreno 830（Android 15）。kgsl の segfault は解消、`unsupported GPU id 0x1ac2 / chip id 0x44050001` で停止。
   Mesa 25.2.8 には a8xx の定義・処理がない（a8xx は版を上げて対応）。softpipe 合格（初期化 24.2 ms、1.95 µs/draw）。
+- 6 回目: **Adreno 650（Android 11）で kgsl 合格**。roundtrip 4/4、triangle 5/5（初期化 5.8 ms、最初のフレーム 13.80 ms）、
+  20000 draws の発行 25.0 ms（1.25 µs/draw）、完了まで 48.2 ms。kgsl と softpipe の画像は一致（最大差 1、PSNR 83.14 dB）。
+  警告 `os_same_file_description ... (Function not implemented)` が出るが動作には影響なし。
+
+## 上流追従（2026-12-19、クラウド）
+
+- Mesa 27.0.0-devel（上流 main 2026-11-29 ＋ Adreno 向け公開フォーク）と Dolphin master 2026-12-19 に移行。
+  emugallium は API の変更（シェーダー段の型、clear・set_constant_buffer・spirv_to_nir・finalize_nir の引数など）を直した。
+- llvmpipe / softpipe: roundtrip 4/4、triangle 合格（25.2.8 のときの画像と完全一致）。
+- Dolphin: gx_triangle・gx_draws100・gx_draws2000（60 フレーム目）が Vulkan と画素一致（llvmpipe）、softpipe も最大差 1。
 
 ## 検証#1 の結果（2026-12-19、PC セッションからチャンネル経由で受け取った要約）
 

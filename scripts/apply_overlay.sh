@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy the emugallium frontend into a Mesa source tree, hook it into meson and
-# apply mesa-patches/*.patch (the freedreno KGSL backend for Android).
-# Usage: scripts/apply_overlay.sh /path/to/mesa-25.2.8
+# apply mesa-patches/*.patch (small fixes on top of the pinned Mesa).
+# Usage: scripts/apply_overlay.sh /path/to/mesa   (from scripts/fetch_mesa.sh)
 # Idempotent: running it twice is fine.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -9,8 +9,13 @@ mesa="${1:?mesa source dir}"
 . "$here/scripts/mesa_pin.env"
 have="$(cat "$mesa/VERSION")"
 if [ "$have" != "$MESA_VERSION" ]; then
-  echo "error: Mesa tree is $have, this overlay is pinned to $MESA_VERSION" >&2
+  echo "error: Mesa tree is $have, this overlay is pinned to $MESA_VERSION (scripts/fetch_mesa.sh)" >&2
   exit 1
+fi
+if [ -d "$mesa/.git" ]; then
+  head="$(git -C "$mesa" rev-parse HEAD)"
+  [ "$head" = "$MESA_COMMIT" ] ||
+    echo "warning: Mesa tree is at ${head:0:10}, the pin is ${MESA_COMMIT:0:10}" >&2
 fi
 cp -r "$here/mesa-overlay/." "$mesa/"
 cp "$here/include/emugallium.h" "$mesa/src/gallium/frontends/emugallium/"

@@ -56,7 +56,7 @@ args=(--cross-file "$cross"
   -Dgles1=disabled -Dgles2=disabled
   -Dxmlconfig=disabled -Dexpat=disabled -Dzstd=disabled -Dperfetto=false
   -Dandroid-libbacktrace=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled
-  -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-rusticl=false -Dteflon=false
+  -Dgallium-va=disabled -Dgallium-rusticl=false -Dteflon=false
   -Dvideo-codecs=
   -Demugallium=true -Demugallium-name=emugallium_dolphin)
 # reconfigure from scratch when the options changed since the last run
@@ -68,7 +68,7 @@ if [ ! -f "$bld/build.ninja" ] || [ "$(cat "$bld/.emug-args" 2>/dev/null)" != "$
   # meson log wording varies, so look at the generated build instead
   if ! grep -q "subprojects/libdrm" "$bld/build.ninja"; then
     echo "error: libdrm was not built from Mesa's wrap (see the meson log above;" \
-         "the first run downloads libdrm-2.4.123 from dri.freedesktop.org)" >&2
+         "the first run downloads libdrm from dri.freedesktop.org)" >&2
     exit 1
   fi
   echo "$sig" > "$bld/.emug-args"

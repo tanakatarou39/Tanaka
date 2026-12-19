@@ -8,6 +8,10 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 src="${1:?dolphin source dir}"
 [ -f "$src/Source/Core/VideoCommon/VideoBackendBase.cpp" ] || { echo "not a Dolphin tree: $src" >&2; exit 1; }
+# Only touch a clone made by scripts/build_dolphin.sh (marker below), never a Dolphin
+# checkout that holds other work.
+[ -f "$src/.git/dolphin-gallium-managed" ] || {
+  echo "error: $src was not cloned by scripts/build_dolphin.sh; use a separate clone" >&2; exit 1; }
 cp -r "$here/dolphin-overlay/." "$src/"
 python3 - "$src" <<'PY'
 import sys, pathlib

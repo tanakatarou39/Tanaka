@@ -41,9 +41,9 @@ emug_free(void *p)
 #define EMUG_KGSL_PATH "/dev/kgsl-3d0"
 
 /* Adreno on Android: the KGSL kernel driver, not DRM. Needs Mesa built with
- * -Dfreedreno-kmds=kgsl, the KGSL backend of freedreno/drm and
- * pipe_loader_kgsl_probe_fd() (mesa-patches/0001 and 0003). Errors go to
- * mesa_loge (logcat on Android, stderr with MESA_LOG=file). */
+ * -Dfreedreno-kmds=kgsl; the pinned Mesa's loader recognises a KGSL fd and
+ * names it "kgsl" without DRM calls. Errors go to mesa_loge (logcat on
+ * Android, stderr with MESA_LOG=file). */
 static bool
 emug_open_kgsl(struct emug_device *dev, int given_fd, const char *debug)
 {
@@ -55,10 +55,10 @@ emug_open_kgsl(struct emug_device *dev, int given_fd, const char *debug)
    }
    if (debug && debug[0])
       setenv("FD_MESA_DEBUG", debug, 1);
-   bool ok = pipe_loader_kgsl_probe_fd(&dev->ldev, fd);
+   bool ok = pipe_loader_drm_probe_fd(&dev->ldev, fd, false);
    close(fd); /* the pipe-loader keeps its own duplicate */
    if (!ok) {
-      mesa_loge("emugallium: kgsl: no kgsl driver in this build");
+      mesa_loge("emugallium: kgsl: the pipe-loader did not accept the KGSL fd");
       return false;
    }
    dev->screen = pipe_loader_create_screen(dev->ldev, false);
@@ -267,7 +267,7 @@ EMUG_EXPORT void
 emug_device_get_info(emug_device *dev, emug_device_info *out)
 {
    const struct nir_shader_compiler_options *o =
-      dev->screen->get_compiler_options(dev->screen, PIPE_SHADER_VERTEX);
+      dev->screen->nir_options[MESA_SHADER_VERTEX];
    out->driver_name = dev->name;
    out->vendor = dev->vendor;
    out->is_software = dev->ldev && dev->ldev->type == PIPE_LOADER_DEVICE_SOFTWARE;
@@ -499,7 +499,7 @@ emug_cmd_begin_pass(emug_device *dev, emug_texture *rt, const float clear_rgba[4
    if (clear_rgba) {
       union pipe_color_union c;
       memcpy(c.f, clear_rgba, sizeof(c.f));
-      ctx->clear(ctx, PIPE_CLEAR_COLOR0, NULL, &c, 0.0, 0);
+      ctx->clear(ctx, PIPE_CLEAR_COLOR0, 0xffffffffu, 0xff, NULL, &c, 0.0, 0);
    }
 }
 
@@ -565,9 +565,9 @@ emug_cmd_set_uniform_buffer(emug_device *dev, emug_stage stage, uint32_t slot, e
    /* GLSL binding N -> Gallium constant buffer N+1 (slot 0 is the default
     * uniform block in Gallium's model, same mapping st/mesa uses). */
    dev->ctx->set_constant_buffer(dev->ctx,
-                                 stage == EMUG_STAGE_VERTEX ? PIPE_SHADER_VERTEX
-                                                            : PIPE_SHADER_FRAGMENT,
-                                 slot + 1, false, &cb);
+                                 stage == EMUG_STAGE_VERTEX ? MESA_SHADER_VERTEX
+                                                            : MESA_SHADER_FRAGMENT,
+                                 slot + 1, &cb);
    if (stage < EMUG_NUM_STAGES && slot + 1 < EMUG_MAX_UBO_SLOTS)
       dev->bound_ubo[stage][slot + 1].res = NULL;
 }

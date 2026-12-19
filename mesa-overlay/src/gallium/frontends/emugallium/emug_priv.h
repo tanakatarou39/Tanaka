@@ -112,12 +112,12 @@ struct emug_device {
 
 void emug_stream_record_fence(struct emug_device *dev, struct pipe_fence_handle *fence);
 bool emug_streams_want_fence(struct emug_device *dev);
-static inline enum pipe_shader_type
+static inline mesa_shader_stage
 emug_pipe_stage(unsigned emug_stage)
 {
-   return emug_stage == 0 ? PIPE_SHADER_VERTEX
-          : emug_stage == 2 ? PIPE_SHADER_GEOMETRY
-                            : PIPE_SHADER_FRAGMENT;
+   return emug_stage == 0 ? MESA_SHADER_VERTEX
+          : emug_stage == 2 ? MESA_SHADER_GEOMETRY
+                            : MESA_SHADER_FRAGMENT;
 }
 bool emug_driver_wants_io_intrinsics(const struct nir_shader_compiler_options *o);
 void emug_state_cleanup(struct emug_device *dev);

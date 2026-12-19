@@ -150,7 +150,7 @@ emug_apply_uniform_records(struct emug_device *dev, nir_shader *nir, unsigned *m
 {
    if (!dev->num_uniform_records)
       return;
-   gl_shader_stage stage = nir->info.stage;
+   mesa_shader_stage stage = nir->info.stage;
    if (stage != MESA_SHADER_VERTEX && stage != MESA_SHADER_FRAGMENT)
       return;
    nir_function_impl *impl = nir_shader_get_entrypoint(nir);
@@ -221,7 +221,7 @@ emug_optimize(nir_shader *nir)
       NIR_PASS(progress, nir, nir_opt_deref);
       NIR_PASS(progress, nir, nir_lower_vars_to_ssa);
       NIR_PASS(progress, nir, nir_opt_copy_prop_vars);
-      NIR_PASS(progress, nir, nir_copy_prop);
+      NIR_PASS(progress, nir, nir_opt_copy_prop);
       NIR_PASS(progress, nir, nir_opt_dce);
       NIR_PASS(progress, nir, nir_opt_remove_phis);
       NIR_PASS(progress, nir, nir_opt_algebraic);
@@ -247,17 +247,17 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
                          size_t word_count, const char *entry_point, char **log)
 {
    struct pipe_screen *screen = dev->screen;
-   gl_shader_stage mstage;
-   enum pipe_shader_type pstage;
+   mesa_shader_stage mstage;
+   mesa_shader_stage pstage;
    switch (stage) {
-   case EMUG_STAGE_VERTEX: mstage = MESA_SHADER_VERTEX; pstage = PIPE_SHADER_VERTEX; break;
-   case EMUG_STAGE_GEOMETRY: mstage = MESA_SHADER_GEOMETRY; pstage = PIPE_SHADER_GEOMETRY; break;
-   default: mstage = MESA_SHADER_FRAGMENT; pstage = PIPE_SHADER_FRAGMENT; break;
+   case EMUG_STAGE_VERTEX: mstage = MESA_SHADER_VERTEX; pstage = MESA_SHADER_VERTEX; break;
+   case EMUG_STAGE_GEOMETRY: mstage = MESA_SHADER_GEOMETRY; pstage = MESA_SHADER_GEOMETRY; break;
+   default: mstage = MESA_SHADER_FRAGMENT; pstage = MESA_SHADER_FRAGMENT; break;
    }
    if (log)
       *log = NULL;
 
-   const nir_shader_compiler_options *nir_opts = screen->get_compiler_options(screen, pstage);
+   const nir_shader_compiler_options *nir_opts = screen->nir_options[pstage];
 
    const struct spirv_to_nir_options spirv_opts = {
       .environment = NIR_SPIRV_VULKAN,
@@ -269,7 +269,7 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
       .constant_addr_format = nir_address_format_64bit_global,
    };
 
-   nir_shader *nir = spirv_to_nir(words, word_count, NULL, 0, mstage,
+   nir_shader *nir = spirv_to_nir(words, word_count, NULL, mstage,
                                   entry_point ? entry_point : "main", &spirv_opts, nir_opts);
    if (!nir) {
       if (log)
@@ -281,7 +281,7 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
    NIR_PASS(_, nir, nir_lower_variable_initializers, nir_var_function_temp);
    NIR_PASS(_, nir, nir_lower_returns);
    NIR_PASS(_, nir, nir_inline_functions);
-   NIR_PASS(_, nir, nir_copy_prop);
+   NIR_PASS(_, nir, nir_opt_copy_prop);
    NIR_PASS(_, nir, nir_opt_deref);
    nir_remove_non_entrypoints(nir);
    NIR_PASS(_, nir, nir_lower_variable_initializers, ~0);
@@ -289,14 +289,16 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
    NIR_PASS(_, nir, nir_split_per_member_structs);
    NIR_PASS(_, nir, nir_remove_dead_variables,
             nir_var_shader_in | nir_var_shader_out | nir_var_system_value, NULL);
-   NIR_PASS(_, nir, nir_lower_clip_cull_distance_array_vars);
+   nir_gather_clip_cull_distance_sizes_from_vars(nir);
+   NIR_PASS(_, nir, nir_merge_clip_cull_distance_vars);
    NIR_PASS(_, nir, nir_propagate_invariant, false);
 
    NIR_PASS(_, nir, nir_lower_system_values);
    emug_optimize(nir);
    nir_shader_gather_info(nir, nir_shader_get_entrypoint(nir));
 
-   NIR_PASS(_, nir, nir_lower_io_vars_to_temporaries, nir_shader_get_entrypoint(nir), true, true);
+   NIR_PASS(_, nir, nir_lower_io_vars_to_temporaries, nir_shader_get_entrypoint(nir),
+            nir_var_shader_out | nir_var_shader_in);
    NIR_PASS(_, nir, nir_split_var_copies);
    NIR_PASS(_, nir, nir_lower_global_vars_to_local);
 
@@ -308,7 +310,7 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
             nir_address_format_32bit_index_offset);
    NIR_PASS(_, nir, nir_lower_explicit_io, nir_var_mem_push_const,
             nir_address_format_32bit_offset);
-   NIR_PASS(_, nir, nir_copy_prop);
+   NIR_PASS(_, nir, nir_opt_copy_prop);
    NIR_PASS(_, nir, nir_opt_constant_folding);
    emug_apply_uniform_records(dev, nir, &layout.max_ssbo_slot);
    nir->info.num_ubos = layout.max_ubo_slot > 0 ? layout.max_ubo_slot - 1 : 0;
@@ -355,9 +357,9 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
       }
       nir->num_inputs = util_bitcount(vs_input_mask);
    } else {
-      nir_assign_io_var_locations(nir, nir_var_shader_in, &nir->num_inputs, mstage);
+      nir_assign_io_var_locations(nir, nir_var_shader_in);
    }
-   nir_assign_io_var_locations(nir, nir_var_shader_out, &nir->num_outputs, mstage);
+   nir_assign_io_var_locations(nir, nir_var_shader_out);
 
    if (emug_driver_wants_io_intrinsics(nir_opts)) {
       /* radeonsi / zink take lowered IO. Untested in the prototype. */
@@ -368,15 +370,8 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
    emug_record_texture_use(nir);
    nir_sweep(nir);
 
-   if (screen->finalize_nir) {
-      char *msg = screen->finalize_nir(screen, nir);
-      if (msg) {
-         if (log)
-            *log = msg;
-         else
-            free(msg);
-      }
-   }
+   if (screen->finalize_nir)
+      screen->finalize_nir(screen, nir, true);
 
    struct pipe_shader_state state = {0};
    state.type = PIPE_SHADER_IR_NIR;

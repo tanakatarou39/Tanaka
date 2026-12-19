@@ -2,7 +2,10 @@
 
 ## できたこと
 
-- **Mesa 25.2.8 に固定**（Ubuntu の orig tarball、sha256 は `scripts/mesa_pin.env`）。
+- **Mesa と Dolphin は上流に追従**（2026-12-19 から）。固定するのは上流のコミットで、
+  定期的に進める（手順は `docs/UPSTREAM.md`、今の値は `scripts/mesa_pin.env`）。
+  Mesa は 27.0.0-devel（上流 main 2026-11-29 ＋ Adreno 向けの公開フォーク: KGSL と 8xx 対応）、
+  Dolphin は master 2026-12-19。それより前の結果は Mesa 25.2.8 と Dolphin 2026-12-18 のもの。
   Mesa 本体は書き換えず、`mesa-overlay/` を `scripts/apply_overlay.sh` で差し込む方式。
 - **emugallium（Mesa 内の小さなフロントエンド）**: `libemugallium.so` を作り、外へ出すのは
   `include/emugallium.h` の `emug_*` 関数だけ（nm で確認済み）。

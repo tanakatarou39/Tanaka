@@ -133,8 +133,8 @@ emug_stream_destroy(emug_device *dev, emug_stream *s)
             dev->bound_ssbo[st][slot] = NULL;
          }
          if (dev->bound_ubo[st][slot].res == s->res) {
-            enum pipe_shader_type ps = emug_pipe_stage(st);
-            dev->ctx->set_constant_buffer(dev->ctx, ps, slot, false, NULL);
+            mesa_shader_stage ps = emug_pipe_stage(st);
+            dev->ctx->set_constant_buffer(dev->ctx, ps, slot, NULL);
             dev->bound_ubo[st][slot].res = NULL;
          }
       }
@@ -211,7 +211,7 @@ emug_cmd_set_uniform_stream(emug_device *dev, emug_stage stage, uint32_t slot, e
    cb.buffer = s->res;
    cb.buffer_offset = offset;
    cb.buffer_size = size;
-   dev->ctx->set_constant_buffer(dev->ctx, emug_pipe_stage(stage), slot, false, &cb);
+   dev->ctx->set_constant_buffer(dev->ctx, emug_pipe_stage(stage), slot, &cb);
    EMUG_TRACE(dev, "uniform stage=%d slot=%u offset=%u size=%u\n", (int)stage, slot, offset, size);
    b->res = s->res;
    b->offset = offset;
@@ -247,8 +247,8 @@ emug_set_uniform_record(emug_device *dev, uint32_t ubo_slot, uint32_t ssbo_slot,
 {
    const struct pipe_screen *screen = dev->screen;
    if (dev->num_uniform_records == 4 || record_size == 0 || !screen->caps.draw_parameters ||
-       screen->shader_caps[PIPE_SHADER_VERTEX].max_shader_buffers <= ssbo_slot ||
-       screen->shader_caps[PIPE_SHADER_FRAGMENT].max_shader_buffers <= ssbo_slot)
+       screen->shader_caps[MESA_SHADER_VERTEX].max_shader_buffers <= ssbo_slot ||
+       screen->shader_caps[MESA_SHADER_FRAGMENT].max_shader_buffers <= ssbo_slot)
       return 0;
    unsigned i = dev->num_uniform_records++;
    dev->uniform_records[i].ubo_slot = ubo_slot;

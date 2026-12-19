@@ -195,7 +195,7 @@ emug_state_forget_texture(struct emug_device *dev, struct emug_texture *tex)
 {
    for (unsigned i = 0; i < EMUG_MAX_SAMPLERS; i++) {
       if (dev->bound_tex[i] == tex) {
-         dev->ctx->set_sampler_views(dev->ctx, PIPE_SHADER_FRAGMENT, i, 0, 1, NULL);
+         dev->ctx->set_sampler_views(dev->ctx, MESA_SHADER_FRAGMENT, i, 0, 1, NULL);
          dev->bound_tex[i] = NULL;
       }
    }
@@ -287,7 +287,7 @@ emug_cmd_set_framebuffer(emug_device *dev, emug_framebuffer *fb)
       for (unsigned c = 0; c < fb->state.nr_cbufs; c++)
          conflict |= t == fb->colors[c];
       if (conflict) {
-         ctx->set_sampler_views(ctx, PIPE_SHADER_FRAGMENT, i, 0, 1, NULL);
+         ctx->set_sampler_views(ctx, MESA_SHADER_FRAGMENT, i, 0, 1, NULL);
          dev->bound_tex[i] = NULL;
       }
    }
@@ -347,7 +347,7 @@ emug_cmd_clear(emug_device *dev, const int32_t *rect, uint32_t flags, const floa
                                        ss.miny, w, h, false);
       return;
    }
-   dev->ctx->clear(dev->ctx, buffers, pss, &c, depth, 0);
+   dev->ctx->clear(dev->ctx, buffers, 0xffffffffu, 0xff, pss, &c, depth, 0);
 }
 
 EMUG_EXPORT void
@@ -581,7 +581,7 @@ emug_cmd_set_vertex_data(emug_device *dev, const void *data, uint32_t size, uint
    dev->stream_vb_offset = 0;
    if (size) {
       unsigned offset = 0;
-      u_upload_data(ctx->stream_uploader, 0, size, 16, data, &offset, &dev->stream_vb);
+      u_upload_data_ref(ctx->stream_uploader, 0, size, 16, data, &offset, &dev->stream_vb);
       u_upload_unmap(ctx->stream_uploader);
       dev->stream_vb_offset = offset;
    }
@@ -599,7 +599,7 @@ emug_cmd_set_index_data(emug_device *dev, const uint16_t *indices, uint32_t coun
    if (!count)
       return;
    unsigned offset = 0;
-   u_upload_data(ctx->stream_uploader, 0, count * 2, 4, indices, &offset, &dev->ib);
+   u_upload_data_ref(ctx->stream_uploader, 0, count * 2, 4, indices, &offset, &dev->ib);
    u_upload_unmap(ctx->stream_uploader);
    dev->ib_offset = offset;
 }
@@ -609,18 +609,19 @@ emug_cmd_set_uniform_data(emug_device *dev, emug_stage stage, uint32_t slot, con
                           uint32_t size)
 {
    struct pipe_context *ctx = dev->ctx;
-   enum pipe_shader_type ps = stage == EMUG_STAGE_VERTEX     ? PIPE_SHADER_VERTEX
-                              : stage == EMUG_STAGE_GEOMETRY ? PIPE_SHADER_GEOMETRY
-                                                             : PIPE_SHADER_FRAGMENT;
+   mesa_shader_stage ps = stage == EMUG_STAGE_VERTEX     ? MESA_SHADER_VERTEX
+                              : stage == EMUG_STAGE_GEOMETRY ? MESA_SHADER_GEOMETRY
+                                                             : MESA_SHADER_FRAGMENT;
    struct pipe_constant_buffer cb;
    memset(&cb, 0, sizeof(cb));
    unsigned align = dev->screen->caps.constant_buffer_offset_alignment;
    if (align < 16)
       align = 16;
-   u_upload_data(ctx->const_uploader, 0, size, align, data, &cb.buffer_offset, &cb.buffer);
+   u_upload_data_ref(ctx->const_uploader, 0, size, align, data, &cb.buffer_offset, &cb.buffer);
    u_upload_unmap(ctx->const_uploader);
    cb.buffer_size = size;
-   ctx->set_constant_buffer(ctx, ps, slot, true, &cb);
+   ctx->set_constant_buffer(ctx, ps, slot, &cb);
+   pipe_resource_reference(&cb.buffer, NULL); /* the context holds its own reference */
    if ((unsigned)stage < EMUG_NUM_STAGES && slot < EMUG_MAX_UBO_SLOTS)
       dev->bound_ubo[stage][slot].res = NULL;
 }
@@ -651,7 +652,7 @@ emug_cmd_set_texture(emug_device *dev, uint32_t slot, emug_texture *tex)
       tex->view = ctx->create_sampler_view(ctx, tex->res, &templ);
    }
    struct pipe_sampler_view *v = tex ? tex->view : NULL;
-   ctx->set_sampler_views(ctx, PIPE_SHADER_FRAGMENT, slot, 1, 0, &v);
+   ctx->set_sampler_views(ctx, MESA_SHADER_FRAGMENT, slot, 1, 0, &v);
    dev->bound_tex[slot] = tex;
    EMUG_TRACE(dev, "set_texture slot=%u tex=%p %s %ux%u\n", slot, (void *)tex,
               tex ? util_format_short_name(tex->res->format) : "-", tex ? tex->width : 0,
@@ -714,7 +715,7 @@ emug_cmd_set_sampler(emug_device *dev, uint32_t slot, const emug_sampler_desc *d
       dev->num_cached_samplers++;
    }
    if (dev->bound_sampler[slot] != cso) {
-      dev->ctx->bind_sampler_states(dev->ctx, PIPE_SHADER_FRAGMENT, slot, 1, &cso);
+      dev->ctx->bind_sampler_states(dev->ctx, MESA_SHADER_FRAGMENT, slot, 1, &cso);
       dev->bound_sampler[slot] = cso;
    }
 }
@@ -753,12 +754,12 @@ emug_state_cleanup(struct emug_device *dev)
    struct pipe_context *ctx = dev->ctx;
    for (unsigned i = 0; i < EMUG_MAX_SAMPLERS; i++) {
       if (dev->bound_tex[i]) {
-         ctx->set_sampler_views(ctx, PIPE_SHADER_FRAGMENT, i, 0, 1, NULL);
+         ctx->set_sampler_views(ctx, MESA_SHADER_FRAGMENT, i, 0, 1, NULL);
          dev->bound_tex[i] = NULL;
       }
    }
    void *none[EMUG_MAX_SAMPLERS] = {0};
-   ctx->bind_sampler_states(ctx, PIPE_SHADER_FRAGMENT, 0, EMUG_MAX_SAMPLERS, none);
+   ctx->bind_sampler_states(ctx, MESA_SHADER_FRAGMENT, 0, EMUG_MAX_SAMPLERS, none);
    for (unsigned i = 0; i < dev->num_cached_samplers; i++)
       ctx->delete_sampler_state(ctx, dev->sampler_cache[i].cso);
    dev->num_cached_samplers = 0;

@@ -10,9 +10,17 @@ lib="$mesa_bld/src/gallium/targets/emugallium/libemugallium.so"
 [ -f "$lib" ] || { echo "missing $lib (run build_emugallium.sh first)" >&2; exit 1; }
 if [ ! -d "$src/.git" ]; then
   git clone "$DOLPHIN_GIT_URL" "$src"
+  touch "$src/.git/dolphin-gallium-managed"
 fi
-git -C "$src" fetch --depth 1 origin "$DOLPHIN_COMMIT" 2>/dev/null || true
-git -C "$src" checkout -q "$DOLPHIN_COMMIT"
+# This script resets the tree to the pin (the overlay edits are re-applied below), so it
+# only works on a clone it made itself, never on a Dolphin checkout with other work in it.
+if [ ! -f "$src/.git/dolphin-gallium-managed" ]; then
+  echo "error: $src was not cloned by this script; give an empty path for a separate clone" >&2
+  exit 1
+fi
+git -C "$src" cat-file -e "$DOLPHIN_COMMIT^{commit}" 2>/dev/null ||
+  git -C "$src" fetch -q origin "$DOLPHIN_COMMIT" 2>/dev/null || git -C "$src" fetch -q origin
+git -C "$src" checkout -q -f "$DOLPHIN_COMMIT"
 git -C "$src" submodule update --init --recursive --depth 1 \
   $(git -C "$src" config --file .gitmodules --get-regexp path | awk '{print $2}' \
     | grep -v -e Qt -e FFmpeg-bin -e wil -e libadrenotools) 

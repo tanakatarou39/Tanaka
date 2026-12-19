@@ -20,7 +20,7 @@ if [ ! -f "$bld/build.ninja" ]; then
     -Dgallium-drivers="$drivers" -Dvulkan-drivers= -Dplatforms= \
     -Dglx=disabled -Degl=disabled -Dgbm=disabled -Dgles1=disabled -Dgles2=disabled \
     -Dllvm=enabled -Dshared-llvm=enabled -Dvideo-codecs= \
-    -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-rusticl=false -Dteflon=false \
+    -Dgallium-va=disabled -Dgallium-rusticl=false -Dteflon=false \
     -Dlmsensors=disabled -Dvalgrind=disabled -Dlibunwind=disabled \
     -Demugallium=true ${EXTRA_MESON_ARGS:-} 2>&1 | tee "$logdir/meson-setup-$stamp.log"
 fi

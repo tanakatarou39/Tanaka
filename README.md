@@ -20,8 +20,8 @@ Dolphin に、OpenGL や Vulkan を通さず Mesa の Gallium3D を直接使う�
 ## すぐ試す（Linux）
 
 ```bash
-scripts/fetch_mesa.sh ~/src/mesa-25.2.8
-scripts/build_emugallium.sh ~/src/mesa-25.2.8 ~/build/emug-mesa llvmpipe,softpipe,radeonsi
+scripts/fetch_mesa.sh ~/src/mesa
+scripts/build_emugallium.sh ~/src/mesa ~/build/emug-mesa llvmpipe,softpipe,radeonsi
 scripts/build_tests.sh ~/build/emug-mesa build-tests
 scripts/run_triangle.sh build-tests hw llvmpipe softpipe
 ```

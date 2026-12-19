@@ -1,5 +1,78 @@
 # 検証依頼
 
+## 検証U1: 上流追従に切り替えたあとの最初の確認（PC と Android）
+
+Mesa を 25.2.8 から上流 main（27.0.0-devel、KGSL と Adreno 8xx の対応を載せた公開フォーク）に、
+Dolphin を 2026-12-19 の master に上げた（`scripts/mesa_pin.env`、手順は `docs/UPSTREAM.md`）。
+クラウドでは llvmpipe / softpipe で roundtrip・triangle が合格し、Dolphin の 4 つの比較が Vulkan と画素一致した。
+今回は PC（iris）と Android（Adreno 650 と 830）で同じことを確かめる。これまでの数字は前の版のものなので比べない。
+
+**作業場所:** すべて `$GW`（依頼メッセージで伝える場所。PC の `$HOME` は使わない）の下で行う。
+ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
+報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない（パスは `$GW` に置き換える）。
+
+**Dolphin のソースは新しく clone する**（`$GW/src/dolphin`）。`scripts/build_dolphin.sh` は自分で clone した
+フォルダーにしか触らない作りにしたので、ほかの作業が入った Dolphin のリポジトリには何もしない。
+
+### 0. 前提の確認（足りなければ、入れずにその旨を報告して止まる）
+```bash
+export GW=<作業場所>
+meson --version                                   # 1.7 以上が要る（Mesa main の要求）
+pkg-config --modversion LLVMSPIRVLib SPIRV-Tools   # iris のビルドに要る（前回 iris を作れた環境なら有るはず）
+df -h $GW | tail -1                               # 空き容量（Mesa と Dolphin で数 GB）
+```
+meson が古いときは止まって報告する（入れるかどうかはオーナーが決める）。
+
+### 1. 取得とビルド（PC）
+```bash
+cd $GW/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+scripts/fetch_mesa.sh $GW/src/mesa-main
+scripts/build_emugallium.sh $GW/src/mesa-main $GW/build/emug-mesa27 llvmpipe,softpipe,iris
+scripts/build_tests.sh $GW/build/emug-mesa27 $GW/build/tests27
+scripts/build_dolphin.sh $GW/src/dolphin $GW/build/dolphin27 $GW/build/emug-mesa27
+B=$GW/build/dolphin27/Binaries/dolphin-emu-nogui
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+mkdir -p $GW/dff
+python3 tests/dff/make_gx_triangle.py $GW/dff/gx_triangle.dff
+python3 tests/dff/make_gx_triangle.py $GW/dff/gx_draws100.dff --draws 100 --pipelines 4
+python3 tests/dff/make_gx_triangle.py $GW/dff/gx_draws2000.dff --draws 2000 --pipelines 4
+```
+Mesa の取得はフォークの GitHub から、Dolphin は Dolphin の GitHub から（どちらもビルドフォルダーの中だけ）。
+
+### 2. PC の画面一致と速さ
+```bash
+$GW/build/tests27/roundtrip --driver hw --shaders $GW/build/tests27
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B $GW/dff/gx_triangle.dff 8
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B $GW/dff/gx_draws100.dff 8
+FRAME=60 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B $GW/dff/gx_draws2000.dff 30
+EMUG_DRIVER=hw scripts/bench_dff.sh $B $GW/dff/gx_draws2000.dff 12 Gallium Vulkan
+EMUG_DRIVER=hw EMUG_THREADED=1 BENCH_LABEL=threaded scripts/bench_dff.sh $B $GW/dff/gx_draws2000.dff 12 Gallium
+```
+
+### 3. Android 向けビルドと端末
+```bash
+export ANDROID_NDK_HOME=<前回と同じ NDK>
+scripts/build_emugallium_android.sh $GW/src/mesa-main $GW/build/emug-android27
+scripts/build_tests_android.sh $GW/build/emug-android27 $GW/build/emug-android27-tests
+```
+端末は決まりに従ってロックを取り、`ANDROID_SERIAL=<端末>` で 1 台ずつ:
+- Adreno 650 の端末（前回 kgsl が通ったもの）
+- Adreno 830 の端末（今回の版で初めて対応する）
+```bash
+ANDROID_SERIAL=<端末> scripts/android_run_tests.sh $GW/build/emug-android27-tests
+```
+kgsl が失敗したら `FD_DEBUG=msgs` を付けてもう 1 回。
+
+### 4. 返してほしいこと（文字で）
+- `git log --oneline -1`、`$GW/src/mesa-main` と `$GW/src/dolphin` のコミット（`git -C ... log --oneline -1`）
+- meson の版、ビルドが止まったらエラー部分（前後 50 行）
+- PC: roundtrip の最後の行、3 つの `compare.json`、`summary.txt` 全体
+- Android: 端末ごとに `gpu_model`、roundtrip と triangle の出力、`MESA: error:` の行、crash reports の行、
+  `tri_kgsl.ppm` と `tri_softpipe.ppm` の比較（`python3 scripts/compare_images.py ... tri_softpipe.ppm ... tri_kgsl.ppm`）
+
+---
+
 ## 検証A1（6 回目）: Adreno 6xx/7xx の端末で KGSL の描画を確かめる
 
 5 回目で kgsl の segfault は解消し、softpipe も合格（Android 15 の端末で 1.95 µs/draw）。
