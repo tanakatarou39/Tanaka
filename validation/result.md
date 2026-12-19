@@ -24,6 +24,18 @@
 - llvmpipe / softpipe: roundtrip 4/4、triangle 合格（25.2.8 のときの画像と完全一致）。
 - Dolphin: gx_triangle・gx_draws100・gx_draws2000（60 フレーム目）が Vulkan と画素一致（llvmpipe）、softpipe も最大差 1。
 
+## 検証U1（上流追従後、2026-12-19、PC と Android）
+
+- 版: Mesa c49a0725（27.0.0-devel）、Dolphin 2a1bcd932f。PC の meson 1.12.1。
+- PC のビルドで 2 件止まった（PC 側で回避）: 既定の LLVM 23.1 と SPIRV-LLVM-Translator 22.1 が合わない（LLVM 22 を指定して通過、
+  → `LLVM_CONFIG` を足した）。Android は `-Dopengl=false` だと libnir が空の版になりリンク失敗（→ `mesa-patches/0002`）。
+- **PC（iris）:** roundtrip 4/4。gx_triangle・gx_draws100・gx_draws2000 すべて画素一致（最大差 0）。
+  gx_draws2000 12 秒×3 回: Gallium 264〜281 fps（CPU 3.56〜3.79 ms）、Vulkan 180〜197 fps（3.49〜3.93 ms）、
+  Gallium スレッド化 392〜432 fps（3.26〜3.55 ms）。
+- **Adreno 650（Android 11）:** kgsl roundtrip 4/4、triangle 5/5、1.59 µs/draw、softpipe と画像一致（PSNR 83.14 dB）。
+- **Adreno 830（Android 15）:** GPU は認識（`Adreno (TM) 830`）。clear と転送は合格、描画を伴うテストは何も描かれない
+  （エラーも crash もない、sysmem でも同じ）。softpipe は合格。→ 検証U2 で切り分け。
+
 ## 検証#1 の結果（2026-12-19、PC セッションからチャンネル経由で受け取った要約）
 
 ログ全文はまだこちらに届いていない。以下は PC セッションの報告をチャンネル側がまとめたもの。

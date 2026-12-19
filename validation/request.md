@@ -1,5 +1,70 @@
 # 検証依頼
 
+## 検証U2: Adreno 830 で描画が空になる原因の切り分け（と U1 で止まった 2 件の修正確認）
+
+U1 で止まった 2 件はスクリプト側で直した:
+- **Android のリンク失敗:** OpenGL も Vulkan もない構成では Mesa main がコンパイラー（libnir）を空の版で作る。
+  emugallium を入れたら本物を作るよう `mesa-patches/0002` を足した（`-Dopengl=true` は不要）。
+  クラウドで Android と同じ設定のビルドが通り、softpipe で roundtrip が合格した。
+- **PC の LLVM と SPIR-V 変換器の版:** `LLVM_CONFIG=<llvm-config>` で使う LLVM を選べるようにした
+  （native file を手で書かなくてよい）。
+
+Adreno 830 では clear と転送は通り、描画だけが何も出ない（エラーも crash もない）。原因が
+(a) こちらの SPIR-V → NIR の作り方、(b) この版の freedreno の a8xx 描画、のどちらかを切り分ける:
+- `EMUG_BUILTIN_SHADERS=1` で、SPIR-V を使わず Mesa 内蔵の単純なシェーダー（TGSI）で三角形を描く。
+  これで出れば (a)、出なければ (b)。クラウドの llvmpipe / softpipe では内蔵シェーダーでも triangle が合格する。
+- 参考プロジェクトの Mesa（830 で動いている版）に同じ overlay を載せてビルドし、830 で同じテストをする。
+  これで出れば、こちらの版の Mesa に足りない修正がある。
+
+**作業場所** は `$GW`、端末は決まりに従ってロックを取る（依頼メッセージで伝える）。
+ソースは直さない。PC にも端末にも何も入れず、設定も変えない。参考プロジェクトのリポジトリにも書き込まない（読むだけ、
+ソースが要るときは `$GW` の下に書き出す）。報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
+
+### 1. 最新にして Android 向けを作り直す（ビルドフォルダーは新しくする）
+```bash
+cd $GW/dolphin-gallium-gh && git pull && git log --oneline -1
+export ANDROID_NDK_HOME=<前回と同じ NDK>
+scripts/fetch_mesa.sh $GW/src/mesa-main
+scripts/build_emugallium_android.sh $GW/src/mesa-main $GW/build/emug-android27b
+scripts/build_tests_android.sh $GW/build/emug-android27b $GW/build/emug-android27b-tests
+```
+（PC 版は今回は作り直さなくてよい。作り直すときは `LLVM_CONFIG=<LLVM 22 の llvm-config>` を付ける。）
+
+### 2. Adreno 830 の端末で切り分け
+```bash
+T=$GW/build/emug-android27b-tests
+export ANDROID_SERIAL=<830 の端末>
+DRIVERS=kgsl scripts/android_run_tests.sh $T                       # 前回と同じ結果になるはず
+cp $T/tri_kgsl.ppm $GW/logs/u2_830_spirv.ppm 2>/dev/null || true
+DRIVERS=kgsl TESTS=triangle DEVICE_ENV="EMUG_BUILTIN_SHADERS=1" scripts/android_run_tests.sh $T
+cp $T/tri_kgsl.ppm $GW/logs/u2_830_builtin.ppm 2>/dev/null || true
+DRIVERS=kgsl TESTS=triangle DEVICE_ENV="IR3_SHADER_DEBUG=disasm" scripts/android_run_tests.sh $T > $GW/logs/u2_830_disasm.txt 2>&1
+```
+同じ `IR3_SHADER_DEBUG=disasm` の triangle を Adreno 650 の端末でも 1 回（`$GW/logs/u2_650_disasm.txt`）。
+
+### 3. 参考プロジェクトの Mesa で同じテスト（830 の端末）
+参考プロジェクトの Mesa のうち、配備済み APK と同じコミット（無ければ今の作業ツリーの HEAD）を
+`git archive` で `$GW/src/mesa-ref` に書き出す（参考プロジェクトのリポジトリは変えない）。
+```bash
+mkdir -p $GW/src/mesa-ref && git -C <参考プロジェクトの Mesa> archive <コミット> | tar -x -C $GW/src/mesa-ref
+EMUG_SKIP_PATCHES=1 EXTRA_MESON_ARGS="-Dopengl=true" \
+  scripts/build_emugallium_android.sh $GW/src/mesa-ref $GW/build/emug-android-ref
+scripts/build_tests_android.sh $GW/build/emug-android-ref $GW/build/emug-android-ref-tests
+ANDROID_SERIAL=<830 の端末> DRIVERS=kgsl scripts/android_run_tests.sh $GW/build/emug-android-ref-tests
+```
+`-Dopengl=true` は、そちらの Mesa にはこちらの 0002 が当たっていないため。ビルドが止まったら、その出力を報告する。
+
+### 4. 返してほしいこと（文字で）
+- `git log --oneline -1`、使った参考プロジェクトの Mesa のコミット
+- 手順 2 の 3 回の出力（roundtrip・triangle、`MESA: error:` の行、crash reports）。内蔵シェーダーで三角形が出たかどうか
+- `u2_830_disasm.txt` と `u2_650_disasm.txt` の、頂点シェーダーと画素シェーダーの逆アセンブル部分（各 120 行まで）
+- 手順 3 の出力（830 で triangle が出たかどうか、roundtrip の結果）
+- 参考プロジェクトの Mesa について（読むだけ）: 基点（26.2.5）から配備済み APK のコミットまでで、
+  `src/gallium/drivers/freedreno/` と `src/freedreno/ir3/` を変えたコミットのうち、題名に
+  a8xx / A8XX / 830 / gen8 を含むものの題名の一覧（30 件まで）
+
+---
+
 ## 検証U1: 上流追従に切り替えたあとの最初の確認（PC と Android）
 
 Mesa を 25.2.8 から上流 main（27.0.0-devel、KGSL と Adreno 8xx の対応を載せた公開フォーク）に、

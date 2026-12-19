@@ -1,0 +1,18 @@
+From: dolphin-gallium
+Subject: [PATCH] meson: libemugallium needs the full NIR compiler
+
+Without OpenGL, Vulkan or CLC, with_gfx_compute is false and libnir is built as
+a stub, so a build with only -Demugallium=true (the Android build) fails to link.
+The emugallium option comes from the dolphin-gallium overlay (scripts/apply_overlay.sh).
+
+diff -ru a/meson.build b/meson.build
+--- a/meson.build	2026-12-19 16:34:36.100584388 +0000
++++ b/meson.build	2026-12-19 16:34:36.433444334 +0000
+@@ -1088,6 +1088,7 @@
+ endif
+ 
+ with_gfx_compute = [
++  get_option('emugallium'),
+   with_any_opengl,
+   with_any_vk,
+   with_clc,

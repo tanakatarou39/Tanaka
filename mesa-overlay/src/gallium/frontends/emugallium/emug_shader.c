@@ -20,6 +20,10 @@
 #include <string.h>
 
 #include "emugallium.h"
+#include "util/u_simple_shaders.h"
+#include "util/os_misc.h"
+#include "util/log.h"
+#include "pipe/p_shader_tokens.h"
 #include "emug_priv.h"
 
 #include "compiler/nir/nir.h"
@@ -242,10 +246,46 @@ emug_strdup_printf(const char *msg)
    return s;
 }
 
+/* EMUG_BUILTIN_SHADERS=1 (diagnostics): ignore the SPIR-V and use Mesa's own
+ * TGSI pass-through shaders instead (VS: input 0 -> position, input 1 -> generic 0;
+ * FS: generic 0 -> colour). Uniforms are ignored. If a draw shows up with these but
+ * not with the SPIR-V shaders, the problem is in our SPIR-V -> NIR path, not in the
+ * driver's draw path. */
+static emug_shader *
+emug_builtin_shader(emug_device *dev, emug_stage stage)
+{
+   void *cso = NULL;
+   uint32_t mask = 0;
+   if (stage == EMUG_STAGE_VERTEX) {
+      const enum tgsi_semantic names[] = {TGSI_SEMANTIC_POSITION, TGSI_SEMANTIC_GENERIC};
+      const unsigned idx[] = {0, 0};
+      cso = util_make_vertex_passthrough_shader(dev->ctx, 2, names, idx, false);
+      mask = 0x3;
+   } else if (stage == EMUG_STAGE_FRAGMENT) {
+      cso = util_make_fragment_passthrough_shader(dev->ctx, TGSI_SEMANTIC_GENERIC,
+                                                  TGSI_INTERPOLATE_PERSPECTIVE, false);
+   }
+   if (!cso)
+      return NULL;
+   emug_shader *sh = calloc(1, sizeof(*sh));
+   sh->cso = cso;
+   sh->stage = stage;
+   sh->refcount = 1;
+   sh->vs_input_mask = mask;
+   mesa_logw("emugallium: EMUG_BUILTIN_SHADERS: using a built-in %s shader",
+             stage == EMUG_STAGE_VERTEX ? "vertex" : "fragment");
+   return sh;
+}
+
 EMUG_EXPORT emug_shader *
 emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *words,
                          size_t word_count, const char *entry_point, char **log)
 {
+   {
+      const char *bi = os_get_option("EMUG_BUILTIN_SHADERS");
+      if (bi && atoi(bi) && stage != EMUG_STAGE_GEOMETRY)
+         return emug_builtin_shader(dev, stage);
+   }
    struct pipe_screen *screen = dev->screen;
    mesa_shader_stage mstage;
    mesa_shader_stage pstage;

@@ -7,6 +7,7 @@
 #   (add iris for Intel, nouveau for NVIDIA, zink to compare against Vulkan)
 #   env EXTRA_MESON_ARGS: more meson options for the first configure, e.g.
 #   "-Dfreedreno-kmds=msm,kgsl" with freedreno (Adreno over KGSL, see docs/ARCHITECTURE.md §7)
+#   env LLVM_CONFIG: llvm-config of the LLVM to use (see below)
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 src="${1:?mesa source}"; bld="${2:?build dir}"; drivers="${3:-llvmpipe,softpipe,radeonsi}"
@@ -14,8 +15,17 @@ src="${1:?mesa source}"; bld="${2:?build dir}"; drivers="${3:-llvmpipe,softpipe,
 export CC="${CC:-ccache gcc}" CXX="${CXX:-ccache g++}"
 logdir="$here/validation/logs"; mkdir -p "$logdir"
 stamp="$(date +%Y%m%d-%H%M%S)"
+# LLVM_CONFIG=/path/to/llvm-config picks the LLVM to build with. Mesa main wants the
+# SPIRV-LLVM-Translator (for iris' mesa_clc) to match LLVM's major.minor, so point this at
+# the LLVM that matches the installed translator when the default LLVM is newer.
+native=()
+if [ -n "${LLVM_CONFIG:-}" ]; then
+  nf="${bld%/}.native-llvm.ini"
+  printf "[binaries]\nllvm-config = '%s'\n" "$LLVM_CONFIG" > "$nf"
+  native=(--native-file "$nf")
+fi
 if [ ! -f "$bld/build.ninja" ]; then
-  meson setup "$bld" "$src" \
+  meson setup "${native[@]}" "$bld" "$src" \
     -Dbuildtype=debugoptimized -Db_ndebug=true \
     -Dgallium-drivers="$drivers" -Dvulkan-drivers= -Dplatforms= \
     -Dglx=disabled -Degl=disabled -Dgbm=disabled -Dgles1=disabled -Dgles2=disabled \

@@ -5,7 +5,8 @@
 #
 # Usage: scripts/build_emugallium_android.sh MESA_SRC BUILD_DIR
 #   env ANDROID_NDK_HOME (required), ANDROID_API (default 29),
-#       GALLIUM_DRIVERS (default freedreno,softpipe; add panfrost later)
+#       GALLIUM_DRIVERS (default freedreno,softpipe; add panfrost later),
+#       EXTRA_MESON_ARGS (more meson options; a change reconfigures the build folder)
 # libdrm is not in the NDK: meson builds it from Mesa's subprojects/libdrm.wrap
 # (needs network the first time).
 set -euo pipefail
@@ -58,7 +59,8 @@ args=(--cross-file "$cross"
   -Dandroid-libbacktrace=disabled -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled
   -Dgallium-va=disabled -Dgallium-rusticl=false -Dteflon=false
   -Dvideo-codecs=
-  -Demugallium=true -Demugallium-name=emugallium_dolphin)
+  -Demugallium=true -Demugallium-name=emugallium_dolphin
+  ${EXTRA_MESON_ARGS:-})
 # reconfigure from scratch when the options changed since the last run
 sig="$(printf '%s\n' "${args[@]}" | sha256sum | cut -c1-16)"
 if [ ! -f "$bld/build.ninja" ] || [ "$(cat "$bld/.emug-args" 2>/dev/null)" != "$sig" ]; then

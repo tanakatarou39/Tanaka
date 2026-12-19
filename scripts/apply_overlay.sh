@@ -9,8 +9,12 @@ mesa="${1:?mesa source dir}"
 . "$here/scripts/mesa_pin.env"
 have="$(cat "$mesa/VERSION")"
 if [ "$have" != "$MESA_VERSION" ]; then
-  echo "error: Mesa tree is $have, this overlay is pinned to $MESA_VERSION (scripts/fetch_mesa.sh)" >&2
-  exit 1
+  if [ "${EMUG_SKIP_PATCHES:-0}" = 1 ]; then
+    echo "warning: Mesa tree is $have, the pin is $MESA_VERSION" >&2
+  else
+    echo "error: Mesa tree is $have, this overlay is pinned to $MESA_VERSION (scripts/fetch_mesa.sh)" >&2
+    exit 1
+  fi
 fi
 if [ -d "$mesa/.git" ]; then
   head="$(git -C "$mesa" rev-parse HEAD)"
@@ -51,7 +55,10 @@ HOOK
 shopt -s nullglob
 patches=("$here"/mesa-patches/*.patch)
 shopt -u nullglob
-if [ ${#patches[@]} -gt 0 ]; then
+# EMUG_SKIP_PATCHES=1: overlay only (to try another Mesa tree, e.g. to compare drivers)
+if [ "${EMUG_SKIP_PATCHES:-0}" = 1 ]; then
+  echo "skipping mesa-patches (EMUG_SKIP_PATCHES=1)"
+elif [ ${#patches[@]} -gt 0 ]; then
   python3 "$here/tools/mesa_patch_state.py" "$mesa" "${patches[@]}"
 fi
 echo "overlay applied to $mesa"
