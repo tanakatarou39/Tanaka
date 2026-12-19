@@ -11,6 +11,8 @@
 - 4 回目: 同じ端末（Adreno 506、Android 11）。softpipe 合格（33.34 µs/draw）。kgsl の backtrace は
   `fd5_screen_init → ir3_screen_init → ir3_compiler_create → ir3_disk_cache_init → build_id_length`。
   build id のないライブラリで NULL を読んでいた（世代に関係しない）→ `--build-id=sha1` でリンクし、`mesa-patches/0005` で安全側に。
+- 5 回目: Adreno 830（Android 15）。kgsl の segfault は解消、`unsupported GPU id 0x1ac2 / chip id 0x44050001` で停止。
+  Mesa 25.2.8 には a8xx の定義・処理がない（a8xx は版を上げて対応）。softpipe 合格（初期化 24.2 ms、1.95 µs/draw）。
 
 ## 検証#1 の結果（2026-12-19、PC セッションからチャンネル経由で受け取った要約）
 

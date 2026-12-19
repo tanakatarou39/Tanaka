@@ -1,17 +1,13 @@
 # 検証依頼
 
-## 検証A1（5 回目）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+## 検証A1（6 回目）: Adreno 6xx/7xx の端末で KGSL の描画を確かめる
 
-4 回目の backtrace で、kgsl が落ちる場所が分かった: freedreno のシェーダーコンパイラー（ir3）が
-ディスクキャッシュを作るときに、ライブラリの build id を読む（`ir3_disk_cache_init` → `build_id_length`）。
-こちらのビルドには build id が付いていなかったと見られ（NDK の clang は自分では付けない）、NULL を読んで落ちていた。
-Adreno の世代に関係なく起きる。今回のビルドに build id が付いたことも確かめてもらう（下の llvm-readelf）。
-- libemugallium を `--build-id=sha1` でリンクするようにした（ほかの Mesa のライブラリと同じ）。
-- 念のため、build id がないときはディスクキャッシュなしで続けるようにした（`mesa-patches/0005`）。
-- パッチの当て方を作り直した（`tools/mesa_patch_state.py`）。後のパッチが前のパッチで作ったファイルを
-  直すと、以前の確認方法では「当たっていない」と誤って判断し、途中まで当て直すことがあった。
-  今は全部を試してから当てるので、途中で止まってソースが崩れることはない。
-- ビルドスクリプトの終了コード 1 を直した（libdrm の確認を meson のログの文言ではなく生成物で見る）。
+5 回目で kgsl の segfault は解消し、softpipe も合格（Android 15 の端末で 1.95 µs/draw）。
+ただしその端末の GPU は Adreno 830（a8xx 世代）で、固定している Mesa 25.2.8 には a8xx の定義も
+描画の処理も一切ない（`unsupported GPU id`）。a8xx は新しい世代で、レジスターの定義、シェーダーの命令、
+ドライバーの処理が増えるため、25.2.8 に部分的に足して動かすのは現実的でない。a8xx は Mesa の版を上げて対応する。
+今回は、25.2.8 が対応している Adreno 6xx/7xx の端末で、KGSL 経由の描画そのものを確かめる。
+コードの変更はなく、前回のビルドをそのまま使ってよい。
 
 公開ブランチの最新（この依頼文が入ったコミット）。ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
 報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
@@ -43,8 +39,9 @@ file ~/build/emug-android-tests/libemugallium_dolphin.so
 初回は meson が Mesa 同梱の libdrm の wrap をダウンロードする（ビルドフォルダーの中だけ）。
 
 ### 2. 端末で実行
-Adreno の端末のうち、空いているものから 6xx か 7xx の端末を選ぶ（`cat /sys/class/kgsl/kgsl-3d0/gpu_model` で分かる）。
-空いていなければ 5xx の端末で良い。両方空いていれば、両方で 1 回ずつ。
+Adreno の端末のうち、GPU が 6xx か 7xx のものを使う（`cat /sys/class/kgsl/kgsl-3d0/gpu_model` で分かる。
+スクリプトも表示する）。Adreno 830（8xx）と 506（5xx）の端末は今回は使わない。6xx/7xx の端末が
+すべて別の作業で使われているときは、空くのを待つか、待てなければその旨を報告して止まる。
 ```bash
 scripts/android_run_tests.sh ~/build/emug-android-tests
 FD_DEBUG=msgs scripts/android_run_tests.sh ~/build/emug-android-tests     # kgsl が失敗したときだけ（freedreno の詳しいメッセージ）
@@ -59,11 +56,18 @@ FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # kgsl
 - ビルドや実行が失敗したら、エラー部分（前後 50 行）
 - `MESA: error:` で始まる行はすべて（どの段階で失敗したかが出る）
 - `== crash reports since ...` の下に出た行すべて（backtrace の関数名が原因の手がかりになる）
-- kgsl がまだ落ちたら、参考プロジェクトの `src/freedreno/drm/kgsl/` を読んで数行で教えてほしい（変更しない）:
-  `kgsl_pipe_get_param` が扱う param の一覧、Adreno 5xx を扱う分岐や制限があるか、
-  backtrace に出た関数に当たる部分で参考プロジェクト側に違う処理があるか。
+- GPU の型番（スクリプトが表示する `gpu_model`）。kgsl で triangle が出たら `tri_kgsl.ppm` を PNG にして返してほしい
 
-### 4. 参考プロジェクトについて教えてほしいこと（コードを読むだけ、変更しない）
+### 4. Mesa の版を上げる判断のために（参考プロジェクトのコードを読むだけ、変更しない）
+参考プロジェクトの Mesa（26.2.5 基点）について、数行ずつで良い:
+- Mesa のソースの場所の種類（取得した tarball / git の clone）と、正確な版（タグかコミット）
+- `docs/patches.md` に載っているパッチの題名の一覧（中身は不要）
+- `src/gallium/drivers/freedreno/freedreno_screen.c` の世代ごとの分岐（`switch (screen->gen)`）に 8 があるか、
+  あればどの関数を呼ぶか（fd6 系か、別の a8xx 用か）
+- `src/freedreno/drm/kgsl/` が Mesa 本体にあるものか、パッチで足したものか（パッチの一覧から分かる範囲で）
+- `src/freedreno/drm/kgsl/kgsl_pipe.c` の `kgsl_pipe_get_param` が扱う param の一覧
+
+### 5. 表示経路について教えてほしいこと（コードを読むだけ、変更しない）
 表示経路の設計に使う。参考プロジェクトが端末の画面に出すとき:
 - AHardwareBuffer（または ANativeWindow のバッファー）から dma-buf の fd をどうやって取り出しているか
   （`AHardwareBuffer_getNativeHandle` の `data[0]` を使うか、EGLImage 経由か、別の方法か）
