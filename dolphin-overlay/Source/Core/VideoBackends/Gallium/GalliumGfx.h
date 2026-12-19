@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <vector>
 
 #include "Common/HookableEvent.h"
 #include "VideoCommon/AbstractGfx.h"
@@ -96,5 +97,9 @@ private:
   emug_stream* m_uniform_stream = nullptr;
   // Submits the frame's work once per emulated frame (headless runs never present).
   Common::EventHook m_frame_hook;
+  // Last block written per (stage, slot): Dolphin marks constants dirty even when the
+  // values come out the same, and each re-bind costs driver state work.
+  std::array<std::array<std::vector<u8>, 5>, 3> m_last_uniforms;
+  u64 m_uniform_binds = 0, m_uniform_skips = 0;
 };
 }  // namespace Gallium

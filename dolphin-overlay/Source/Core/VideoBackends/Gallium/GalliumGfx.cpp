@@ -252,6 +252,8 @@ GalliumVertexManager::GalliumVertexManager() = default;
 GalliumVertexManager::~GalliumVertexManager()
 {
   m_frame_hook = {};
+  INFO_LOG_FMT(VIDEO, "Gallium: uniform blocks bound {}, skipped as unchanged {}", m_uniform_binds,
+               m_uniform_skips);
   emug_device* dev = GetDevice();
   emug_stream_destroy(dev, m_uniform_stream);
   emug_stream_destroy(dev, m_index_stream);
@@ -340,6 +342,17 @@ void GalliumVertexManager::PushUniforms(int stage, u32 slot, const void* data, u
 {
   emug_device* dev = GetDevice();
   const auto st = static_cast<emug_stage>(stage);
+  if (stage < 3 && slot < 5)
+  {
+    std::vector<u8>& last = m_last_uniforms[stage][slot];
+    if (last.size() == size && std::memcmp(last.data(), data, size) == 0)
+    {
+      m_uniform_skips++;
+      return;
+    }
+    last.assign(static_cast<const u8*>(data), static_cast<const u8*>(data) + size);
+  }
+  m_uniform_binds++;
   if (m_uniform_stream)
   {
     if (void* ptr = emug_stream_reserve(dev, m_uniform_stream, size, 0))
@@ -402,6 +415,9 @@ void GalliumVertexManager::UploadUniforms()
 void GalliumVertexManager::UploadUtilityUniforms(const void* uniforms, u32 uniforms_size)
 {
   InvalidateConstants();
+  for (auto& stage_cache : m_last_uniforms)
+    for (auto& block : stage_cache)
+      block.clear();
   emug_device* dev = GetDevice();
   // Utility shaders declare one UBO_BINDING(std140, 1) block, visible to every stage.
   if (m_uniform_stream)

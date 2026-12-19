@@ -7,10 +7,11 @@
  * straight into GPU-visible memory and the same resource stays bound; only offsets
  * change (base_vertex / first_index for geometry, buffer_offset for uniforms).
  *
- * Synchronisation: the ring holds [tail, pos) "in use". Each time the context is
- * flushed with a fence we remember (fence, pos); once that fence signals, everything
- * before pos is free and tail moves there. reserve() never lets pos catch up with tail
- * from behind, so tail == pos always means empty.
+ * Synchronisation: none needed. When a ring is used up, the stream takes a fresh buffer
+ * and drops its reference to the old one ("orphaning", as u_upload_mgr does); the driver
+ * keeps the old buffer alive until the GPU is done with it. An earlier version recycled
+ * space with fences, but with a threaded context a flush that returns a fence waits
+ * for the driver thread, which cost more than it saved.
  */
 #include <stdlib.h>
 #include <string.h>
@@ -24,88 +25,37 @@
 #include "util/os_time.h"
 #include "util/u_inlines.h"
 
-static void
-emug_stream_retire(struct emug_device *dev, struct emug_stream *s, bool wait_one)
-{
-   struct pipe_screen *screen = dev->screen;
-   while (s->sync_count) {
-      unsigned i = s->sync_head;
-      uint64_t timeout = wait_one ? OS_TIMEOUT_INFINITE : 0;
-      if (!screen->fence_finish(screen, NULL, s->sync[i].fence, timeout))
-         return;
-      s->tail = s->sync[i].pos;
-      screen->fence_reference(screen, &s->sync[i].fence, NULL);
-      s->sync_head = (i + 1) % EMUG_STREAM_MAX_SYNC;
-      s->sync_count--;
-      wait_one = false; /* after one blocking wait, only collect what is already done */
-   }
-}
-
-/* Called by emug_flush with the fence of that flush (may be NULL). */
+/* Kept for emug_flush: streams no longer take fences. */
 void
 emug_stream_record_fence(struct emug_device *dev, struct pipe_fence_handle *fence)
 {
-   for (unsigned n = 0; n < dev->num_streams; n++) {
-      struct emug_stream *s = dev->streams[n];
-      if (!fence || s->pos == s->recorded_pos)
-         continue;
-      if (s->sync_count == EMUG_STREAM_MAX_SYNC)
-         emug_stream_retire(dev, s, true);
-      unsigned i = (s->sync_head + s->sync_count) % EMUG_STREAM_MAX_SYNC;
-      s->sync[i].fence = NULL;
-      dev->screen->fence_reference(dev->screen, &s->sync[i].fence, fence);
-      s->sync[i].pos = s->pos;
-      s->sync_count++;
-      s->recorded_pos = s->pos;
-      s->written_since_record = 0;
-   }
+   (void)dev;
+   (void)fence;
 }
 
-/* True when some stream has written enough since its last fence that the next frame
- * flush should carry a fence (with a threaded context a fence costs a sync). */
 bool
 emug_streams_want_fence(struct emug_device *dev)
 {
-   for (unsigned n = 0; n < dev->num_streams; n++) {
-      struct emug_stream *s = dev->streams[n];
-      if (s->written_since_record > s->size / 8)
-         return true;
-   }
+   (void)dev;
    return false;
 }
 
 static bool
-emug_stream_fits(const struct emug_stream *s, uint64_t start, uint64_t size)
+emug_stream_new_buffer(struct emug_device *dev, struct emug_stream *s)
 {
-   if (start + size > s->size)
-      return false;
-   if (s->tail == s->pos) /* empty */
-      return true;
-   if (s->tail < s->pos) /* in use: [tail, pos) */
-      return start >= s->pos || start + size < s->tail;
-   /* wrapped, in use: [tail, size) + [0, pos) */
-   return start >= s->pos && start + size < s->tail;
-}
-
-EMUG_EXPORT emug_stream *
-emug_stream_create(emug_device *dev, uint32_t usage, uint32_t size)
-{
-   if (!dev->screen->caps.buffer_map_persistent_coherent || size == 0 ||
-       dev->num_streams == EMUG_MAX_STREAMS)
-      return NULL;
    unsigned bind = 0;
-   if (usage & EMUG_BUFFER_VERTEX)
+   if (s->usage & EMUG_BUFFER_VERTEX)
       bind |= PIPE_BIND_VERTEX_BUFFER;
-   if (usage & EMUG_BUFFER_INDEX)
+   if (s->usage & EMUG_BUFFER_INDEX)
       bind |= PIPE_BIND_INDEX_BUFFER;
-   if (usage & EMUG_BUFFER_UNIFORM)
+   if (s->usage & EMUG_BUFFER_UNIFORM)
       bind |= PIPE_BIND_CONSTANT_BUFFER;
 
    struct pipe_resource templ;
    memset(&templ, 0, sizeof(templ));
    templ.target = PIPE_BUFFER;
    templ.format = PIPE_FORMAT_R8_UNORM;
-   templ.width0 = size;
+   templ.width0 = s->size;
    templ.height0 = 1;
    templ.depth0 = 1;
    templ.array_size = 1;
@@ -114,24 +64,42 @@ emug_stream_create(emug_device *dev, uint32_t usage, uint32_t size)
    templ.flags = PIPE_RESOURCE_FLAG_MAP_PERSISTENT | PIPE_RESOURCE_FLAG_MAP_COHERENT;
    struct pipe_resource *res = dev->screen->resource_create(dev->screen, &templ);
    if (!res)
-      return NULL;
-
+      return false;
    struct pipe_transfer *xfer = NULL;
-   void *map = pipe_buffer_map_range(dev->ctx, res, 0, size,
+   void *map = pipe_buffer_map_range(dev->ctx, res, 0, s->size,
                                      PIPE_MAP_WRITE | PIPE_MAP_PERSISTENT | PIPE_MAP_COHERENT |
                                         PIPE_MAP_UNSYNCHRONIZED,
                                      &xfer);
    if (!map) {
       pipe_resource_reference(&res, NULL);
-      return NULL;
+      return false;
    }
-
-   struct emug_stream *s = calloc(1, sizeof(*s));
+   if (s->res) {
+      /* Orphan: whatever is bound or queued keeps its own reference. */
+      pipe_buffer_unmap(dev->ctx, s->xfer);
+      pipe_resource_reference(&s->res, NULL);
+   }
    s->res = res;
    s->xfer = xfer;
    s->map = map;
+   s->pos = 0;
+   s->generation++;
+   return true;
+}
+
+EMUG_EXPORT emug_stream *
+emug_stream_create(emug_device *dev, uint32_t usage, uint32_t size)
+{
+   if (!dev->screen->caps.buffer_map_persistent_coherent || size == 0 ||
+       dev->num_streams == EMUG_MAX_STREAMS)
+      return NULL;
+   struct emug_stream *s = calloc(1, sizeof(*s));
    s->size = size;
    s->usage = usage;
+   if (!emug_stream_new_buffer(dev, s)) {
+      free(s);
+      return NULL;
+   }
    if (usage & EMUG_BUFFER_UNIFORM) {
       unsigned a = dev->screen->caps.constant_buffer_offset_alignment;
       s->natural_align = a < 16 ? 16 : a;
@@ -165,8 +133,6 @@ emug_stream_destroy(emug_device *dev, emug_stream *s)
          }
       }
    }
-   while (s->sync_count)
-      emug_stream_retire(dev, s, true);
    pipe_buffer_unmap(dev->ctx, s->xfer);
    pipe_resource_reference(&s->res, NULL);
    for (unsigned n = 0; n < dev->num_streams; n++) {
@@ -181,38 +147,19 @@ emug_stream_destroy(emug_device *dev, emug_stream *s)
 EMUG_EXPORT void *
 emug_stream_reserve(emug_device *dev, emug_stream *s, uint32_t size, uint32_t align)
 {
-   if (!s || size >= s->size)
+   if (!s || size > s->size)
       return NULL;
    if (align == 0)
       align = s->natural_align;
-   for (;;) {
-      emug_stream_retire(dev, s, false);
-      uint64_t start = ((uint64_t)s->pos + align - 1) / align * align;
-      if (!emug_stream_fits(s, start, size))
-         start = 0; /* wrap; start 0 is a multiple of any alignment */
-      if (emug_stream_fits(s, start, size)) {
-         if (start == 0 && s->tail == s->pos) {
-            /* empty: restart at the beginning so large reservations stay contiguous */
-            s->tail = s->pos = 0;
-            s->recorded_pos = 0;
-         }
-         s->reserved_at = (uint32_t)start;
-         return s->map + start;
-      }
-      /* Full: wait for the oldest flushed range, or flush what is pending first. */
-      if (s->sync_count) {
-         EMUG_TRACE(dev, "stream 0x%x full (pos=%u tail=%u need=%u): waiting\n", s->usage,
-                    s->pos, s->tail, size);
-         emug_stream_retire(dev, s, true);
-      } else {
-         struct pipe_fence_handle *fence = NULL;
-         dev->ctx->flush(dev->ctx, &fence, 0);
-         emug_stream_record_fence(dev, fence);
-         dev->screen->fence_reference(dev->screen, &fence, NULL);
-         if (!s->sync_count)
-            return NULL; /* no fence from the driver: give up rather than spin */
-      }
+   uint64_t start = ((uint64_t)s->pos + align - 1) / align * align;
+   if (start + size > s->size) {
+      if (!emug_stream_new_buffer(dev, s))
+         return NULL;
+      EMUG_TRACE(dev, "stream 0x%x: new buffer (generation %u)\n", s->usage, s->generation);
+      start = 0;
    }
+   s->reserved_at = (uint32_t)start;
+   return s->map + start;
 }
 
 EMUG_EXPORT uint32_t
@@ -221,14 +168,13 @@ emug_stream_commit(emug_device *dev, emug_stream *s, uint32_t size)
    (void)dev;
    uint32_t offset = s->reserved_at;
    s->pos = offset + size;
-   s->written_since_record += size;
    return offset;
 }
 
 EMUG_EXPORT void
 emug_cmd_set_vertex_stream(emug_device *dev, emug_stream *s)
 {
-   if (dev->bound_vb_stream == s && !dev->vb_dirty)
+   if (dev->bound_vb_stream == s && dev->stream_vb == s->res && !dev->vb_dirty)
       return;
    dev->vb = NULL;
    pipe_resource_reference(&dev->stream_vb, s ? s->res : NULL);
@@ -260,6 +206,7 @@ emug_cmd_set_uniform_stream(emug_device *dev, emug_stage stage, uint32_t slot, e
    cb.buffer_offset = offset;
    cb.buffer_size = size;
    dev->ctx->set_constant_buffer(dev->ctx, emug_pipe_stage(stage), slot, false, &cb);
+   EMUG_TRACE(dev, "uniform stage=%d slot=%u offset=%u size=%u\n", (int)stage, slot, offset, size);
    b->res = s->res;
    b->offset = offset;
    b->size = size;

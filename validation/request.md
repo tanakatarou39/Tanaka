@@ -1,5 +1,38 @@
 # 検証依頼
 
+## 検証#2f: フェンスをやめたリングで、スレッド化の速さを測り直す
+
+検証#2e では、リングの空きを知るためのフェンスがスレッド化を遅くしていた。コミット b2d0240 で、
+使い切ったら新しいバッファに替える方式にした（フェンスなし）。ソースは直さない。何も入れず、設定も変えない。
+
+### 1. 最新にしてビルド（Dolphin 側も変わったので作り直す）
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+scripts/build_emugallium.sh ~/src/mesa-25.2.8 ~/build/emug-mesa llvmpipe,softpipe,iris
+scripts/build_dolphin.sh ~/src/dolphin ~/build/dolphin ~/build/emug-mesa
+B=~/build/dolphin/Binaries/dolphin-emu-nogui
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+```
+
+### 2. 画面の一致
+```bash
+FRAME=60 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws2000.dff 30
+EMUG_THREADED=1 FRAME=60 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws2000.dff 30
+```
+
+### 3. 速さ
+```bash
+EMUG_DRIVER=hw scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium Vulkan
+EMUG_DRIVER=hw EMUG_THREADED=1 BENCH_LABEL=threaded scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium
+```
+
+### 4. 返してほしいこと（文字で）
+- `git log --oneline -1`、2 つの `compare.json`、`summary.txt` 全体
+- 失敗があればエラー部分（前後 50 行）
+
+---
+
 ## 検証#2e: リングバッファ化の効果を iris で測る
 
 コミット 47a533e で、頂点・インデックス・定数を常時マップしたリングバッファに直接書くようにした

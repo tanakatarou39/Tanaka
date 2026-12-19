@@ -44,7 +44,6 @@ struct emug_pipeline {
 
 #define EMUG_MAX_SAMPLERS 8
 #define EMUG_MAX_STREAMS 8
-#define EMUG_STREAM_MAX_SYNC 64
 #define EMUG_NUM_STAGES 3
 #define EMUG_MAX_UBO_SLOTS 8
 
@@ -52,17 +51,13 @@ struct pipe_fence_handle;
 struct pipe_transfer;
 
 struct emug_stream {
-   struct pipe_resource *res;
+   struct pipe_resource *res; /* current buffer; replaced (orphaned) when used up */
    struct pipe_transfer *xfer;
    uint8_t *map;
    uint32_t size, usage, natural_align;
-   uint32_t pos;          /* next free byte */
-   uint32_t tail;         /* oldest byte the GPU may still read; tail == pos: empty */
-   uint32_t reserved_at;  /* offset handed out by the last reserve */
-   uint32_t recorded_pos; /* pos when the newest fence was recorded */
-   uint32_t written_since_record;
-   struct { struct pipe_fence_handle *fence; uint32_t pos; } sync[EMUG_STREAM_MAX_SYNC];
-   unsigned sync_head, sync_count;
+   uint32_t pos;         /* next free byte in the current buffer */
+   uint32_t reserved_at; /* offset handed out by the last reserve */
+   uint32_t generation;  /* number of buffers used so far */
 };
 
 struct emug_bound_ubo {
