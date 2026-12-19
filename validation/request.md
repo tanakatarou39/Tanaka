@@ -1,5 +1,46 @@
 # 検証依頼
 
+## 検証#2d: CPU 時間の「床」と内訳を測る（ソースは直さない、何も入れない）
+
+検証#2c で、Gallium と Vulkan の CPU 時間はほぼ同じだった。どこを削れば大きく差がつくかを決めるため、
+次の 3 つを測る。インストール、sudo、設定変更はしない。perf が無ければ手順 4 は飛ばす。
+
+### 1. 最新にする（Mesa と Dolphin のビルドし直しは不要）
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+B=~/build/dolphin/Binaries/dolphin-emu-nogui
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+```
+
+### 2. 床: 描画しない Null バックエンド
+```bash
+scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Null
+```
+Dolphin の共通部分だけの CPU 時間。Gallium / Vulkan との差が、バックエンドとドライバーの取り分になる。
+
+### 3. iris のスレッド化（Gallium の threaded context。ドライバーの仕事を別スレッドに移す）
+```bash
+EMUG_THREADED=1 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws100.dff 8
+EMUG_THREADED=1 EMUG_DRIVER=hw BENCH_LABEL=threaded scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium
+```
+Vulkan バックエンドは標準で提出用の別スレッドを持っているので、これで条件がそろう。
+
+### 4. perf での内訳（`command -v perf` で見つかる場合だけ）
+```bash
+EMUG_DRIVER=hw scripts/profile_dff.sh $B /tmp/gx_draws2000.dff 8 Gallium
+scripts/profile_dff.sh $B /tmp/gx_draws2000.dff 8 Vulkan
+```
+`perf_event_paranoid` の制限で動かなければ、エラーだけ書いて飛ばす（設定は変えない）。
+
+### 5. 返してほしいこと（文字で）
+- `git log --oneline -1`
+- 手順 2・3 の `summary.txt` 全体と、手順 3 の `compare.json`
+- 手順 4 が動いたら、2 つの `.txt` の先頭 120 行ずつ（パスはホーム以下を ~ に置き換える）
+- 失敗があればエラー部分（前後 50 行）
+
+---
+
 ## 検証#2c: 頂点要素の修正後に、iris での一致と速度をもう一度見る
 
 検証#2b で、iris では描画が何も書いていないと分かった。原因は頂点要素の並べ方だった。
