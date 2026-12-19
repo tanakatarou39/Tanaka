@@ -36,7 +36,8 @@ emug_driver_wants_io_intrinsics(const struct nir_shader_compiler_options *o)
 }
 
 struct emug_layout_state {
-   unsigned max_ubo_slot; /* highest Gallium const buffer index used + 1 */
+   unsigned max_ubo_slot;  /* highest Gallium const buffer index used + 1 */
+   unsigned max_ssbo_slot; /* highest Gallium shader buffer index used + 1 */
 };
 
 /* Vulkan descriptor model -> Gallium flat slots (prototype: set 0 UBOs). */
@@ -49,9 +50,17 @@ emug_lower_resource_index(nir_builder *b, nir_intrinsic_instr *intr, void *data)
    switch (intr->intrinsic) {
    case nir_intrinsic_vulkan_resource_index: {
       unsigned binding = nir_intrinsic_binding(intr);
-      unsigned slot = binding + 1;
-      if (slot + 1 > st->max_ubo_slot)
-         st->max_ubo_slot = slot + 1;
+      unsigned slot;
+      if (nir_intrinsic_desc_set(intr) == 2) {
+         /* set 2 = storage buffers (SSBO_BINDING), shader buffer index = binding */
+         slot = binding;
+         if (slot + 1 > st->max_ssbo_slot)
+            st->max_ssbo_slot = slot + 1;
+      } else {
+         slot = binding + 1;
+         if (slot + 1 > st->max_ubo_slot)
+            st->max_ubo_slot = slot + 1;
+      }
       nir_def *idx = nir_iadd_imm(b, intr->src[0].ssa, slot);
       nir_def *res = nir_vec2(b, idx, nir_imm_int(b, 0));
       nir_def_replace(&intr->def, res);
@@ -70,6 +79,110 @@ emug_lower_resource_index(nir_builder *b, nir_intrinsic_instr *intr, void *data)
    }
    default:
       return false;
+   }
+}
+
+/* ---- uniform records -------------------------------------------------------
+ * A uniform block configured with emug_set_uniform_record is read from a storage
+ * buffer of records: load_ubo(slot, off) -> load_ssbo(ssbo, off + index * size). The
+ * vertex shader gets the index as gl_BaseInstance and hands it to the fragment shader
+ * in a flat varying (VARYING_SLOT_VAR30). */
+#define EMUG_RECORD_VARYING VARYING_SLOT_VAR30
+
+struct emug_record_state {
+   uint32_t ubo_slot[4], ssbo_slot[4], size[4];
+   unsigned count;
+   nir_def *index; /* built once at the top of the entry point */
+   bool used;
+};
+
+static bool
+emug_redirect_ubo(nir_builder *b, nir_intrinsic_instr *intr, void *data)
+{
+   struct emug_record_state *st = data;
+   if (intr->intrinsic != nir_intrinsic_load_ubo || !nir_src_is_const(intr->src[0]))
+      return false;
+   unsigned slot = nir_src_as_uint(intr->src[0]);
+   for (unsigned i = 0; i < st->count; i++) {
+      if (st->ubo_slot[i] != slot)
+         continue;
+      b->cursor = nir_before_instr(&intr->instr);
+      nir_def *off = nir_iadd(b, intr->src[1].ssa, nir_imul_imm(b, st->index, st->size[i]));
+      nir_def *res = nir_load_ssbo(b, intr->def.num_components, intr->def.bit_size,
+                                   nir_imm_int(b, st->ssbo_slot[i]), off,
+                                   .access = ACCESS_NON_WRITEABLE | ACCESS_CAN_REORDER,
+                                   .align_mul = nir_intrinsic_align_mul(intr),
+                                   .align_offset = nir_intrinsic_align_offset(intr));
+      nir_def_replace(&intr->def, res);
+      st->used = true;
+      return true;
+   }
+   return false;
+}
+
+/* Which configured slots this shader declares with exactly the record size (utility
+ * shaders reuse slot numbers for smaller blocks; those stay uniform buffers). */
+static void
+emug_find_record_blocks(struct emug_device *dev, nir_shader *nir, struct emug_record_state *st)
+{
+   st->count = 0;
+   nir_foreach_variable_with_modes(var, nir, nir_var_mem_ubo) {
+      if (var->data.descriptor_set != 0)
+         continue;
+      unsigned slot = var->data.binding + 1;
+      unsigned size = glsl_get_explicit_size(var->interface_type ? var->interface_type
+                                                                 : var->type, false);
+      for (unsigned i = 0; i < dev->num_uniform_records; i++) {
+         uint32_t rs = dev->uniform_records[i].size;
+         if (dev->uniform_records[i].ubo_slot == slot && size <= rs && size + 16 > rs &&
+             st->count < 4) {
+            st->ubo_slot[st->count] = slot;
+            st->ssbo_slot[st->count] = dev->uniform_records[i].ssbo_slot;
+            st->size[st->count] = rs;
+            st->count++;
+         }
+      }
+   }
+}
+
+static void
+emug_apply_uniform_records(struct emug_device *dev, nir_shader *nir, unsigned *max_ssbo_slot)
+{
+   if (!dev->num_uniform_records)
+      return;
+   gl_shader_stage stage = nir->info.stage;
+   if (stage != MESA_SHADER_VERTEX && stage != MESA_SHADER_FRAGMENT)
+      return;
+   nir_function_impl *impl = nir_shader_get_entrypoint(nir);
+   nir_builder b = nir_builder_at(nir_before_impl(impl));
+
+   struct emug_record_state st = {0};
+   emug_find_record_blocks(dev, nir, &st);
+
+   if (stage == MESA_SHADER_VERTEX) {
+      /* Every vertex shader passes the index on, whatever fragment shader follows. */
+      nir_variable *out = nir_variable_create(nir, nir_var_shader_out, glsl_uint_type(),
+                                              "emug_record_index");
+      out->data.location = EMUG_RECORD_VARYING;
+      out->data.interpolation = INTERP_MODE_FLAT;
+      st.index = nir_load_base_instance(&b);
+      b.cursor = nir_after_impl(impl);
+      nir_store_var(&b, out, nir_load_base_instance(&b), 0x1);
+   } else {
+      if (!st.count)
+         return;
+      nir_variable *in = nir_variable_create(nir, nir_var_shader_in, glsl_uint_type(),
+                                             "emug_record_index");
+      in->data.location = EMUG_RECORD_VARYING;
+      in->data.interpolation = INTERP_MODE_FLAT;
+      st.index = nir_load_var(&b, in);
+   }
+   if (!st.count)
+      return;
+   nir_shader_intrinsics_pass(nir, emug_redirect_ubo, nir_metadata_control_flow, &st);
+   for (unsigned i = 0; i < st.count; i++) {
+      if (st.ssbo_slot[i] + 1 > *max_ssbo_slot)
+         *max_ssbo_slot = st.ssbo_slot[i] + 1;
    }
 }
 
@@ -195,7 +308,11 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
             nir_address_format_32bit_index_offset);
    NIR_PASS(_, nir, nir_lower_explicit_io, nir_var_mem_push_const,
             nir_address_format_32bit_offset);
+   NIR_PASS(_, nir, nir_copy_prop);
+   NIR_PASS(_, nir, nir_opt_constant_folding);
+   emug_apply_uniform_records(dev, nir, &layout.max_ssbo_slot);
    nir->info.num_ubos = layout.max_ubo_slot > 0 ? layout.max_ubo_slot - 1 : 0;
+   nir->info.num_ssbos = layout.max_ssbo_slot;
 
    /* Combined image samplers: texture/sampler index = binding (+ array
     * index). Dolphin declares "SAMPLER_BINDING(0) uniform sampler2DArray

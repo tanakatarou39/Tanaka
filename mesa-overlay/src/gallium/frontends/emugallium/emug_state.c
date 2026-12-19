@@ -731,6 +731,7 @@ emug_cmd_draw_indexed(emug_device *dev, uint32_t first_index, uint32_t index_cou
    info.mode = dev->cur_pipeline ? dev->cur_pipeline->prim : MESA_PRIM_TRIANGLES;
    info.index_size = 2;
    info.instance_count = 1;
+   info.start_instance = dev->draw_index;
    info.max_index = ~0u;
    info.primitive_restart = 1;
    info.restart_index = 0xffff;

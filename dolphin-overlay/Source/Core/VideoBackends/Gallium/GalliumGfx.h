@@ -95,6 +95,12 @@ private:
   emug_stream* m_vertex_stream = nullptr;
   emug_stream* m_index_stream = nullptr;
   emug_stream* m_uniform_stream = nullptr;
+  // Uniform index mode: rings of VS / PS constant records, written in lockstep so that
+  // record i of both rings belongs to the same draws.
+  bool WriteConstantRecord();
+  emug_stream* m_vs_records = nullptr;
+  emug_stream* m_ps_records = nullptr;
+  bool m_have_record = false;
   // Submits the frame's work once per emulated frame (headless runs never present).
   Common::EventHook m_frame_hook;
   // Last block written per (stage, slot): Dolphin marks constants dirty even when the

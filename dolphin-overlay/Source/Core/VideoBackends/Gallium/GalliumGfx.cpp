@@ -9,12 +9,14 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "Common/Assert.h"
 #include "Common/Logging/Log.h"
 #include "Common/MsgHandler.h"
 #include "Core/System.h"
 
 #include "VideoBackends/Gallium/GalliumObjects.h"
 #include "VideoBackends/Gallium/VideoBackend.h"
+#include "VideoCommon/ConstantManager.h"
 #include "VideoCommon/GeometryShaderManager.h"
 #include "VideoCommon/PixelShaderManager.h"
 #include "VideoCommon/Statistics.h"
@@ -255,9 +257,12 @@ GalliumVertexManager::~GalliumVertexManager()
   INFO_LOG_FMT(VIDEO, "Gallium: uniform blocks bound {}, skipped as unchanged {}", m_uniform_binds,
                m_uniform_skips);
   emug_device* dev = GetDevice();
+  emug_stream_destroy(dev, m_ps_records);
+  emug_stream_destroy(dev, m_vs_records);
   emug_stream_destroy(dev, m_uniform_stream);
   emug_stream_destroy(dev, m_index_stream);
   emug_stream_destroy(dev, m_vertex_stream);
+  g_uniform_index_mode = false;
 }
 
 bool GalliumVertexManager::Initialize()
@@ -285,6 +290,61 @@ bool GalliumVertexManager::Initialize()
     emug_stream_destroy(dev, m_vertex_stream);
     m_vertex_stream = m_index_stream = m_uniform_stream = nullptr;
   }
+
+  // EMUG_UNIFORM_INDEX=0 keeps one uniform buffer binding per changed block.
+  const char* idx_env = std::getenv("EMUG_UNIFORM_INDEX");
+  if (m_uniform_stream && !(idx_env && std::atoi(idx_env) == 0))
+  {
+    constexpr u32 RECORDS = 8192;
+    m_vs_records =
+        emug_stream_create(dev, EMUG_BUFFER_STORAGE, RECORDS * sizeof(VertexShaderConstants));
+    m_ps_records =
+        emug_stream_create(dev, EMUG_BUFFER_STORAGE, RECORDS * sizeof(PixelShaderConstants));
+    if (m_vs_records && m_ps_records)
+    {
+      // UBO_BINDING x = constant buffer x. Blocks of exactly the record size in those
+      // slots are read from the record rings instead (utility shaders reuse slot 1 for
+      // smaller blocks, which stay ordinary uniform buffers).
+      // The higher slot first: if it is accepted, so is the lower one (same checks).
+      g_uniform_index_mode =
+          emug_set_uniform_record(dev, 1, SSBO_PS_RECORDS, sizeof(PixelShaderConstants)) &&
+          emug_set_uniform_record(dev, 2, SSBO_VS_RECORDS, sizeof(VertexShaderConstants));
+    }
+    if (!g_uniform_index_mode)
+    {
+      emug_stream_destroy(dev, m_vs_records);
+      emug_stream_destroy(dev, m_ps_records);
+      m_vs_records = m_ps_records = nullptr;
+    }
+  }
+  INFO_LOG_FMT(VIDEO, "Gallium: streams={} uniform_index={}", m_vertex_stream != nullptr,
+               g_uniform_index_mode);
+  return true;
+}
+
+bool GalliumVertexManager::WriteConstantRecord()
+{
+  auto& system = Core::System::GetInstance();
+  auto& vsm = system.GetVertexShaderManager();
+  auto& psm = system.GetPixelShaderManager();
+  emug_device* dev = GetDevice();
+  constexpr u32 vs_size = sizeof(VertexShaderConstants);
+  constexpr u32 ps_size = sizeof(PixelShaderConstants);
+  void* vptr = emug_stream_reserve(dev, m_vs_records, vs_size, vs_size);
+  void* pptr = emug_stream_reserve(dev, m_ps_records, ps_size, ps_size);
+  if (!vptr || !pptr)
+    return false;
+  std::memcpy(vptr, &vsm.constants, vs_size);
+  std::memcpy(pptr, &psm.constants, ps_size);
+  const u32 vindex = emug_stream_commit(dev, m_vs_records, vs_size) / vs_size;
+  const u32 pindex = emug_stream_commit(dev, m_ps_records, ps_size) / ps_size;
+  ASSERT(vindex == pindex);
+  // Re-binds only when a ring has moved to a new buffer.
+  emug_cmd_set_storage_stream(dev, EMUG_STAGE_VERTEX, SSBO_VS_RECORDS, m_vs_records);
+  emug_cmd_set_storage_stream(dev, EMUG_STAGE_FRAGMENT, SSBO_VS_RECORDS, m_vs_records);
+  emug_cmd_set_storage_stream(dev, EMUG_STAGE_FRAGMENT, SSBO_PS_RECORDS, m_ps_records);
+  emug_cmd_set_draw_index(dev, vindex);
+  ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, vs_size + ps_size);
   return true;
 }
 
@@ -379,6 +439,37 @@ void GalliumVertexManager::UploadUniforms()
   auto& gsm = system.GetGeometryShaderManager();
   auto& psm = system.GetPixelShaderManager();
   emug_device* dev = GetDevice();
+  (void)dev;
+
+  if (g_uniform_index_mode && (vsm.dirty || psm.dirty || !m_have_record))
+  {
+    // A new record only when a block really changed: draws that share a record keep the
+    // same draw index, so the driver sees no state change at all between them.
+    auto& last_vs = m_last_uniforms[EMUG_STAGE_VERTEX][UBO_VS];
+    auto& last_ps = m_last_uniforms[EMUG_STAGE_FRAGMENT][UBO_PS];
+    const auto* vbytes = reinterpret_cast<const u8*>(&vsm.constants);
+    const auto* pbytes = reinterpret_cast<const u8*>(&psm.constants);
+    const bool vs_same = last_vs.size() == sizeof(vsm.constants) &&
+                         std::memcmp(last_vs.data(), vbytes, last_vs.size()) == 0;
+    const bool ps_same = last_ps.size() == sizeof(psm.constants) &&
+                         std::memcmp(last_ps.data(), pbytes, last_ps.size()) == 0;
+    if (!m_have_record || !vs_same || !ps_same)
+    {
+      if (WriteConstantRecord())
+      {
+        m_have_record = true;
+        m_uniform_binds++;
+        last_vs.assign(vbytes, vbytes + sizeof(vsm.constants));
+        last_ps.assign(pbytes, pbytes + sizeof(psm.constants));
+      }
+    }
+    else
+    {
+      m_uniform_skips++;
+    }
+    vsm.dirty = false;
+    psm.dirty = false;
+  }
 
   if (vsm.dirty)
   {
@@ -418,6 +509,7 @@ void GalliumVertexManager::UploadUtilityUniforms(const void* uniforms, u32 unifo
   for (auto& stage_cache : m_last_uniforms)
     for (auto& block : stage_cache)
       block.clear();
+  m_have_record = false;
   emug_device* dev = GetDevice();
   // Utility shaders declare one UBO_BINDING(std140, 1) block, visible to every stage.
   if (m_uniform_stream)

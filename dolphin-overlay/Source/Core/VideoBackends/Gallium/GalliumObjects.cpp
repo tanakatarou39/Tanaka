@@ -4,6 +4,9 @@
 #include "VideoBackends/Gallium/GalliumObjects.h"
 
 #include <cstring>
+#include <string>
+
+#include <fmt/format.h>
 
 #include "Common/Assert.h"
 #include "Common/Logging/Log.h"
@@ -287,12 +290,14 @@ static std::unique_ptr<GalliumShader> CreateFromSpirv(ShaderStage stage, std::ve
   return std::make_unique<GalliumShader>(stage, sh, std::move(spirv));
 }
 
+bool g_uniform_index_mode = false;
+
 std::unique_ptr<GalliumShader>
 GalliumShader::CreateFromSource(ShaderStage stage, std::string_view source,
                                 VideoCommon::ShaderIncluder* includer, std::string_view name)
 {
   std::string code;
-  code.reserve(sizeof(SHADER_HEADER) + source.size());
+  code.reserve(sizeof(SHADER_HEADER) + source.size() + 4096);
   code.append(SHADER_HEADER);
   code.append(source);
 

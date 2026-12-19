@@ -102,6 +102,10 @@ struct emug_device {
    struct emug_stream *bound_vb_stream;
    struct emug_bound_ubo bound_ubo[EMUG_NUM_STAGES][EMUG_MAX_UBO_SLOTS];
    void *bound_velems;
+   struct pipe_resource *bound_ssbo[EMUG_NUM_STAGES][EMUG_MAX_UBO_SLOTS];
+   uint32_t draw_index; /* start_instance of every draw */
+   struct { uint32_t ubo_slot, ssbo_slot, size; } uniform_records[4];
+   unsigned num_uniform_records;
    int trace_left; /* EMUG_TRACE=N: log the first N commands to stderr */
 };
 

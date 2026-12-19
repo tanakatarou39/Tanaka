@@ -1,5 +1,45 @@
 # 検証依頼
 
+## 検証#2g: 定数のレコード化（定数を 1 回だけ結び、描画ごとは番号だけ）の効果
+
+コミット cbab5b7。ソースは直さない。何も入れず、設定も変えない。報告にホスト名・ユーザー名・個人のパスを書かない。
+
+### 1. 最新にしてビルド（Mesa 側と Dolphin 側の両方）
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+scripts/build_emugallium.sh ~/src/mesa-25.2.8 ~/build/emug-mesa llvmpipe,softpipe,iris
+scripts/build_tests.sh ~/build/emug-mesa build-tests
+scripts/build_dolphin.sh ~/src/dolphin ~/build/dolphin ~/build/emug-mesa
+B=~/build/dolphin/Binaries/dolphin-emu-nogui
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+```
+
+### 2. 画面の一致（結果は条件ごとに別フォルダー）
+```bash
+build-tests/roundtrip --driver hw --shaders build-tests
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_triangle.dff 8
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws100.dff 8
+FRAME=60 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws2000.dff 30
+EMUG_THREADED=1 FRAME=60 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws2000.dff 30
+```
+Gallium のログに `uniform_index=true` が出ていることも確認する。
+
+### 3. 速さ
+```bash
+EMUG_DRIVER=hw scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium Vulkan
+EMUG_DRIVER=hw EMUG_UNIFORM_INDEX=0 BENCH_LABEL=ubo scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium
+EMUG_DRIVER=hw EMUG_THREADED=1 BENCH_LABEL=threaded scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium
+EMUG_DRIVER=hw scripts/profile_dff.sh $B /tmp/gx_draws2000.dff 8 Gallium
+```
+
+### 4. 返してほしいこと（文字で）
+- `git log --oneline -1`、roundtrip の最後の行、4 つの `compare.json`
+- `summary.txt` 全体と、`profile_gx_draws2000/Gallium.txt` の先頭 120 行（パスは ~ に置き換える）
+- 失敗があればエラー部分（前後 50 行）
+
+---
+
 ## 検証#2f: フェンスをやめたリングで、スレッド化の速さを測り直す
 
 検証#2e では、リングの空きを知るためのフェンスがスレッド化を遅くしていた。コミット b2d0240 で、

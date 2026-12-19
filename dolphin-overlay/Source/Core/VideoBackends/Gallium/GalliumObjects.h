@@ -27,6 +27,14 @@ class ShaderIncluder;
 
 namespace Gallium
 {
+// "Uniform index" mode: the VS and PS constant blocks live in storage-buffer rings of
+// records, bound once; each draw picks its record by index. libemugallium rewrites the
+// shaders' uniform loads (see emug_set_uniform_record). Decided by
+// GalliumVertexManager::Initialize, before any shader is compiled.
+extern bool g_uniform_index_mode;
+constexpr u32 SSBO_VS_RECORDS = 6;  // Gallium shader buffer slots
+constexpr u32 SSBO_PS_RECORDS = 7;
+
 emug_format ToEmugFormat(AbstractTextureFormat format);
 
 class GalliumTexture final : public AbstractTexture

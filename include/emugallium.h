@@ -61,6 +61,7 @@ typedef enum emug_buffer_usage {
    EMUG_BUFFER_VERTEX = 1u << 0,
    EMUG_BUFFER_INDEX = 1u << 1,
    EMUG_BUFFER_UNIFORM = 1u << 2,
+   EMUG_BUFFER_STORAGE = 1u << 3, /* read-only storage buffer (SSBO) */
 } emug_buffer_usage;
 
 typedef struct emug_device_info {
@@ -287,6 +288,22 @@ EMUG_EXPORT void emug_cmd_set_index_stream(emug_device *dev, emug_stream *s);
 /* slot as in emug_cmd_set_uniform_data. */
 EMUG_EXPORT void emug_cmd_set_uniform_stream(emug_device *dev, emug_stage stage, uint32_t slot,
                                              emug_stream *s, uint32_t offset, uint32_t size);
+/* Bind a whole storage stream (its current buffer) as read-only storage buffer `slot` of
+ * a stage: GLSL layout(set = 2, binding = slot). Re-binds only when the stream has moved
+ * to a new buffer, so call it before every draw. */
+EMUG_EXPORT void emug_cmd_set_storage_stream(emug_device *dev, emug_stage stage, uint32_t slot,
+                                             emug_stream *s);
+/* Uniform records: shaders compiled after this call read uniform block `ubo_slot`
+ * (UBO_BINDING x = slot x) from storage buffer `ssbo_slot` at record `index`, where
+ * index is the draw index (emug_cmd_set_draw_index), when the block is exactly
+ * `record_size` bytes. Lets the caller bind one buffer of records once instead of a
+ * uniform buffer per draw. At most 4 entries. */
+EMUG_EXPORT int emug_set_uniform_record(emug_device *dev, uint32_t ubo_slot, uint32_t ssbo_slot,
+                                        uint32_t record_size);
+/* (returns 0 when the driver lacks draw parameters or vertex-stage storage buffers) */
+/* Per-draw record index, delivered to the vertex shader as gl_BaseInstance (draws use
+ * one instance starting at this index). Shaders select their constants with it. */
+EMUG_EXPORT void emug_cmd_set_draw_index(emug_device *dev, uint32_t index);
 
 /* Fragment-stage texture and sampler, slot = SAMPLER_BINDING(slot). tex NULL unbinds. */
 EMUG_EXPORT void emug_cmd_set_texture(emug_device *dev, uint32_t slot, emug_texture *tex);

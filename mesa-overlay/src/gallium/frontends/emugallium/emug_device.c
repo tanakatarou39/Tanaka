@@ -494,6 +494,7 @@ emug_cmd_draw(emug_device *dev, uint32_t first_vertex, uint32_t vertex_count)
    struct pipe_draw_info info = {0};
    info.mode = dev->cur_pipeline ? dev->cur_pipeline->prim : MESA_PRIM_TRIANGLES;
    info.instance_count = 1;
+   info.start_instance = dev->draw_index;
    info.max_index = ~0u;
    EMUG_TRACE(dev, "draw first=%u count=%u pipe=%p fb=%ux%u tex0=%p\n", first_vertex, vertex_count,
               (void *)dev->cur_pipeline, dev->fb_width, dev->fb_height, (void *)dev->bound_tex[0]);

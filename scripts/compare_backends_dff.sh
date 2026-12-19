@@ -4,14 +4,19 @@
 #   defaults: 8 seconds, Vulkan as the reference, Gallium as the test
 #   env: EMUG_DRIVER for the Gallium backend (llvmpipe / softpipe / hw / unset = auto)
 #        FRAME (default 10): which dumped frame to compare (frame numbers start at 1)
-# Output: validation/results/<commit>/<host>/dff_<name>/{<backend>.png,<backend>.log,compare.json}
+# Output: validation/results/<commit>/<host>/dff_<name>_f<frame>[_threaded][_<BENCH_LABEL>]/
+#         {<backend>.png,<backend>.log,compare.json}   (one folder per condition)
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 bin="${1:?dolphin-emu-nogui}"; dff="${2:?file.dff}"; secs="${3:-8}"
 ref="${4:-Vulkan}"; test="${5:-Gallium}"; frame="${FRAME:-10}"
 commit="$(git -C "$here" rev-parse --short HEAD 2>/dev/null || echo nocommit)"
 name="$(basename "$dff" .dff)"
-out="$here/validation/results/$commit/${RESULT_HOST:-local}/dff_$name"; mkdir -p "$out"
+frame_for_dir="${FRAME:-10}"
+cond="_f${frame_for_dir}"
+[ "${EMUG_THREADED:-0}" != "0" ] && cond="${cond}_threaded"
+[ -n "${BENCH_LABEL:-}" ] && cond="${cond}_${BENCH_LABEL}"
+out="$here/validation/results/$commit/${RESULT_HOST:-local}/dff_${name}${cond}"; mkdir -p "$out"
 "$here/scripts/collect_env.sh" > "$out/env.txt"
 for b in "$ref" "$test"; do
   user="$(mktemp -d)"; mkdir -p "$user/Config"

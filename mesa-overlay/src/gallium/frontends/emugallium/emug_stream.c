@@ -50,6 +50,8 @@ emug_stream_new_buffer(struct emug_device *dev, struct emug_stream *s)
       bind |= PIPE_BIND_INDEX_BUFFER;
    if (s->usage & EMUG_BUFFER_UNIFORM)
       bind |= PIPE_BIND_CONSTANT_BUFFER;
+   if (s->usage & EMUG_BUFFER_STORAGE)
+      bind |= PIPE_BIND_SHADER_BUFFER;
 
    struct pipe_resource templ;
    memset(&templ, 0, sizeof(templ));
@@ -126,6 +128,10 @@ emug_stream_destroy(emug_device *dev, emug_stream *s)
       pipe_resource_reference(&dev->ib, NULL);
    for (unsigned st = 0; st < EMUG_NUM_STAGES; st++) {
       for (unsigned slot = 0; slot < EMUG_MAX_UBO_SLOTS; slot++) {
+         if (dev->bound_ssbo[st][slot] == s->res) {
+            dev->ctx->set_shader_buffers(dev->ctx, emug_pipe_stage(st), slot, 1, NULL, 0);
+            dev->bound_ssbo[st][slot] = NULL;
+         }
          if (dev->bound_ubo[st][slot].res == s->res) {
             enum pipe_shader_type ps = emug_pipe_stage(st);
             dev->ctx->set_constant_buffer(dev->ctx, ps, slot, false, NULL);
@@ -210,4 +216,43 @@ emug_cmd_set_uniform_stream(emug_device *dev, emug_stage stage, uint32_t slot, e
    b->res = s->res;
    b->offset = offset;
    b->size = size;
+}
+
+EMUG_EXPORT void
+emug_cmd_set_storage_stream(emug_device *dev, emug_stage stage, uint32_t slot, emug_stream *s)
+{
+   if (stage >= EMUG_NUM_STAGES || slot >= EMUG_MAX_UBO_SLOTS || !s)
+      return;
+   if (dev->bound_ssbo[stage][slot] == s->res)
+      return;
+   struct pipe_shader_buffer sb;
+   memset(&sb, 0, sizeof(sb));
+   sb.buffer = s->res;
+   sb.buffer_offset = 0;
+   sb.buffer_size = s->size;
+   dev->ctx->set_shader_buffers(dev->ctx, emug_pipe_stage(stage), slot, 1, &sb, 0);
+   dev->bound_ssbo[stage][slot] = s->res;
+   EMUG_TRACE(dev, "storage stage=%d slot=%u generation=%u\n", (int)stage, slot, s->generation);
+}
+
+EMUG_EXPORT void
+emug_cmd_set_draw_index(emug_device *dev, uint32_t index)
+{
+   dev->draw_index = index;
+}
+
+EMUG_EXPORT int
+emug_set_uniform_record(emug_device *dev, uint32_t ubo_slot, uint32_t ssbo_slot,
+                        uint32_t record_size)
+{
+   const struct pipe_screen *screen = dev->screen;
+   if (dev->num_uniform_records == 4 || record_size == 0 || !screen->caps.draw_parameters ||
+       screen->shader_caps[PIPE_SHADER_VERTEX].max_shader_buffers <= ssbo_slot ||
+       screen->shader_caps[PIPE_SHADER_FRAGMENT].max_shader_buffers <= ssbo_slot)
+      return 0;
+   unsigned i = dev->num_uniform_records++;
+   dev->uniform_records[i].ubo_slot = ubo_slot;
+   dev->uniform_records[i].ssbo_slot = ssbo_slot;
+   dev->uniform_records[i].size = record_size;
+   return 1;
 }
