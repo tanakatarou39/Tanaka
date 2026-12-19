@@ -4,9 +4,11 @@
  * Talks to Gallium directly (pipe_screen / pipe_context). No st/mesa,
  * no GL, no Vulkan. Built inside a pinned Mesa tree.
  */
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "emugallium.h"
 #include "emug_priv.h"
@@ -18,6 +20,8 @@
 #include "pipe/p_screen.h"
 #include "pipe/p_state.h"
 #include "util/format/u_format.h"
+#include "util/os_file.h"
+#include "util/os_misc.h"
 #include "util/u_inlines.h"
 
 EMUG_EXPORT int
@@ -32,51 +36,145 @@ emug_free(void *p)
    free(p);
 }
 
+#define EMUG_KGSL_PATH "/dev/kgsl-3d0"
+
+/* Adreno on Android: the KGSL kernel driver, not DRM. Needs Mesa built with
+ * -Dfreedreno-kmds=kgsl and the KGSL backend of freedreno/drm (see
+ * mesa-overlay/patches). The pipe-loader already has a "kgsl" driver
+ * descriptor (an alias of msm/freedreno); the loader picks it by name. */
 static bool
-emug_open_screen(struct emug_device *dev, const char *driver)
+emug_open_kgsl(struct emug_device *dev, int given_fd, const char *debug)
 {
-   bool want_hw = !driver || !driver[0] || !strcmp(driver, "hw");
-   bool hw_only = driver && !strcmp(driver, "hw");
-
-   if (want_hw) {
-      int n = pipe_loader_probe(NULL, 0, false);
-      if (n > 0) {
-         struct pipe_loader_device **devs = calloc(n, sizeof(*devs));
-         n = pipe_loader_probe(devs, n, false);
-         for (int i = 0; i < n; i++) {
-            if (devs[i]->type == PIPE_LOADER_DEVICE_SOFTWARE)
-               continue;
-            dev->screen = pipe_loader_create_screen(devs[i], false);
-            if (dev->screen) {
-               dev->ldev = devs[i];
-               devs[i] = NULL;
-               break;
-            }
-         }
-         /* pipe_loader_release() dereferences every entry, so skip the
-          * slot of the device we kept (set to NULL above). */
-         for (int i = 0; i < n; i++) {
-            if (devs[i])
-               pipe_loader_release(&devs[i], 1);
-         }
-         free(devs);
-      }
-      if (dev->screen || hw_only)
-         return dev->screen != NULL;
+#if defined(HAVE_LIBDRM) && defined(HAVE_FREEDRENO_KGSL)
+   int fd = given_fd >= 0 ? os_dupfd_cloexec(given_fd) : open(EMUG_KGSL_PATH, O_RDWR | O_CLOEXEC);
+   if (fd < 0)
+      return false;
+   if (debug && debug[0])
+      setenv("FD_MESA_DEBUG", debug, 1);
+   /* loader_get_driver_for_fd() cannot name a KGSL fd (no DRM version), so
+    * name it for the duration of the probe and put the old value back. */
+   const char *old = getenv("MESA_LOADER_DRIVER_OVERRIDE");
+   char *saved = old ? strdup(old) : NULL;
+   setenv("MESA_LOADER_DRIVER_OVERRIDE", "kgsl", 1);
+   bool ok = pipe_loader_drm_probe_fd(&dev->ldev, fd, false);
+   if (saved) {
+      setenv("MESA_LOADER_DRIVER_OVERRIDE", saved, 1);
+      free(saved);
+   } else {
+      unsetenv("MESA_LOADER_DRIVER_OVERRIDE");
    }
+   close(fd); /* the pipe-loader keeps its own duplicate */
+   if (!ok)
+      return false;
+   dev->screen = pipe_loader_create_screen(dev->ldev, false);
+   if (!dev->screen) {
+      pipe_loader_release(&dev->ldev, 1);
+      return false;
+   }
+   dev->kmd = "kgsl";
+   return true;
+#else
+   (void)dev;
+   (void)given_fd;
+   (void)debug;
+   return false;
+#endif
+}
 
-   /* Software path: llvmpipe or softpipe with the null winsys (headless).
-    * The sw target helper picks the driver from GALLIUM_DRIVER. */
-   if (driver && driver[0] && strcmp(driver, "hw"))
+static bool
+emug_open_drm(struct emug_device *dev, int given_fd)
+{
+#ifdef HAVE_LIBDRM
+   if (given_fd >= 0) {
+      if (!pipe_loader_drm_probe_fd(&dev->ldev, given_fd, false))
+         return false;
+      dev->screen = pipe_loader_create_screen(dev->ldev, false);
+      if (!dev->screen) {
+         pipe_loader_release(&dev->ldev, 1);
+         return false;
+      }
+      dev->kmd = "drm";
+      return true;
+   }
+#else
+   (void)given_fd;
+#endif
+   int n = pipe_loader_probe(NULL, 0, false);
+   if (n <= 0)
+      return false;
+   struct pipe_loader_device **devs = calloc(n, sizeof(*devs));
+   n = pipe_loader_probe(devs, n, false);
+   for (int i = 0; i < n; i++) {
+      if (devs[i]->type == PIPE_LOADER_DEVICE_SOFTWARE)
+         continue;
+      dev->screen = pipe_loader_create_screen(devs[i], false);
+      if (dev->screen) {
+         dev->ldev = devs[i];
+         devs[i] = NULL;
+         break;
+      }
+   }
+   /* pipe_loader_release() dereferences every entry, so skip the
+    * slot of the device we kept (set to NULL above). */
+   for (int i = 0; i < n; i++) {
+      if (devs[i])
+         pipe_loader_release(&devs[i], 1);
+   }
+   free(devs);
+   if (dev->screen)
+      dev->kmd = "drm";
+   return dev->screen != NULL;
+}
+
+static bool
+emug_open_sw(struct emug_device *dev, const char *driver)
+{
+   /* llvmpipe or softpipe with the null winsys (headless). The sw target
+    * helper picks the driver from GALLIUM_DRIVER. */
+   if (driver && driver[0])
       setenv("GALLIUM_DRIVER", driver, 1);
    if (!pipe_loader_sw_probe_null(&dev->ldev))
       return false;
    dev->screen = pipe_loader_create_screen(dev->ldev, false);
+   if (dev->screen)
+      dev->kmd = "sw";
    return dev->screen != NULL;
+}
+
+static bool
+emug_open_screen(struct emug_device *dev, const emug_device_options *opt)
+{
+   const char *driver = opt ? opt->driver : NULL;
+   int fd = opt ? opt->fd : -1;
+   const char *debug = opt ? opt->debug : NULL;
+   bool is_auto = !driver || !driver[0] || !strcmp(driver, "auto");
+
+   if (driver && !strcmp(driver, "kgsl"))
+      return emug_open_kgsl(dev, fd, debug);
+   if (driver && !strcmp(driver, "hw"))
+      return emug_open_drm(dev, fd);
+   if (is_auto) {
+#ifdef __ANDROID__
+      if (emug_open_kgsl(dev, fd, debug))
+         return true;
+#endif
+      if (emug_open_drm(dev, fd))
+         return true;
+      return emug_open_sw(dev, NULL);
+   }
+   return emug_open_sw(dev, driver);
 }
 
 EMUG_EXPORT emug_device *
 emug_device_create(const char *driver)
+{
+   /* v1 meaning: NULL or "" = hardware if any, else software. */
+   emug_device_options opt = {.driver = (driver && driver[0]) ? driver : "auto", .fd = -1};
+   return emug_device_create2(&opt);
+}
+
+EMUG_EXPORT emug_device *
+emug_device_create2(const emug_device_options *opt)
 {
    struct emug_device *dev = calloc(1, sizeof(*dev));
    if (!dev)
@@ -86,7 +184,7 @@ emug_device_create(const char *driver)
     * reference itself, softpipe does not. Hold our own (as st/mesa does). */
    glsl_type_singleton_init_or_ref();
 
-   if (!emug_open_screen(dev, driver)) {
+   if (!emug_open_screen(dev, opt)) {
       if (dev->ldev)
          pipe_loader_release(&dev->ldev, 1);
       free(dev);
@@ -98,7 +196,7 @@ emug_device_create(const char *driver)
    /* EMUG_THREADED=1: ask the driver to wrap the context in
     * u_threaded_context (radeonsi does; llvmpipe/softpipe ignore it).
     * st/mesa asks for this too, so it is part of a fair GL comparison. */
-   const char *thr = getenv("EMUG_THREADED");
+   const char *thr = os_get_option("EMUG_THREADED");
    unsigned ctx_flags = (thr && atoi(thr)) ? PIPE_CONTEXT_PREFER_THREADED : 0;
    dev->ctx = screen->context_create(screen, NULL, ctx_flags);
    if (!dev->ctx) {
@@ -109,7 +207,7 @@ emug_device_create(const char *driver)
       return NULL;
    }
 
-   const char *tr = getenv("EMUG_TRACE");
+   const char *tr = os_get_option("EMUG_TRACE");
    dev->trace_left = tr ? atoi(tr) : 0;
    snprintf(dev->name, sizeof(dev->name), "%s", screen->get_name(screen));
    snprintf(dev->vendor, sizeof(dev->vendor), "%s", screen->get_vendor(screen));
@@ -171,6 +269,7 @@ emug_device_get_info(emug_device *dev, emug_device_info *out)
    out->vendor = dev->vendor;
    out->is_software = dev->ldev && dev->ldev->type == PIPE_LOADER_DEVICE_SOFTWARE;
    out->io_lowered = emug_driver_wants_io_intrinsics(o);
+   out->kmd = dev->kmd ? dev->kmd : "sw";
 }
 
 /* ---------------------------------------------------------------- textures */

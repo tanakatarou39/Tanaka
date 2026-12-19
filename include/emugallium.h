@@ -35,7 +35,7 @@ extern "C" {
 #define EMUG_EXPORT __attribute__((visibility("default")))
 #endif
 
-#define EMUG_API_VERSION 3
+#define EMUG_API_VERSION 4
 
 typedef struct emug_device emug_device;
 typedef struct emug_texture emug_texture;
@@ -69,7 +69,20 @@ typedef struct emug_device_info {
    const char *vendor;
    int is_software;         /* 1 for llvmpipe/softpipe */
    int io_lowered;          /* 1 if the driver wants lowered NIR IO intrinsics (radeonsi, zink) */
+   const char *kmd;         /* how the GPU was opened: "drm", "kgsl" or "sw" (API v4) */
 } emug_device_info;
+
+/* API v4: device creation with options (Android: KGSL). */
+typedef struct emug_device_options {
+   /* NULL or "auto": KGSL first on Android, then DRM render nodes, then software.
+    * "hw": DRM only. "kgsl": /dev/kgsl-3d0 only (freedreno). "llvmpipe" / "softpipe". */
+   const char *driver;
+   /* >= 0: an already opened KGSL or DRM fd (duplicated; the caller keeps its own).
+    * For apps that must open the device themselves. -1: open it here. */
+   int fd;
+   /* freedreno debug flags (same as FD_MESA_DEBUG, e.g. "sysmem"); NULL for none. */
+   const char *debug;
+} emug_device_options;
 
 typedef struct emug_vertex_attrib {
    uint32_t location;            /* layout(location = N) in the vertex shader */
@@ -92,6 +105,7 @@ EMUG_EXPORT int emug_get_api_version(void);
  *         "llvmpipe" / "softpipe" = that software driver.
  *         "hw"  = hardware only (fails if none). */
 EMUG_EXPORT emug_device *emug_device_create(const char *driver);
+EMUG_EXPORT emug_device *emug_device_create2(const emug_device_options *opt);
 EMUG_EXPORT void emug_device_destroy(emug_device *dev);
 EMUG_EXPORT void emug_device_get_info(emug_device *dev, emug_device_info *out);
 

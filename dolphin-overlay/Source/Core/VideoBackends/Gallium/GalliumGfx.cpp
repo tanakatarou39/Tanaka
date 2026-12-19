@@ -17,6 +17,7 @@
 #include "VideoBackends/Gallium/GalliumObjects.h"
 #include "VideoBackends/Gallium/VideoBackend.h"
 #include "VideoCommon/ConstantManager.h"
+#include "VideoCommon/EmugPerfLog.h"
 #include "VideoCommon/GeometryShaderManager.h"
 #include "VideoCommon/PixelShaderManager.h"
 #include "VideoCommon/Statistics.h"
@@ -274,7 +275,7 @@ bool GalliumVertexManager::Initialize()
       [](Core::System&) { emug_flush(GetDevice(), 0); });
 
   // EMUG_STREAMS=0 keeps the copy-per-draw path, for comparison.
-  const char* env = std::getenv("EMUG_STREAMS");
+  const char* env = EmugPerfLog::GetOption("EMUG_STREAMS");
   if (env && std::atoi(env) == 0)
     return true;
 
@@ -291,8 +292,11 @@ bool GalliumVertexManager::Initialize()
     m_vertex_stream = m_index_stream = m_uniform_stream = nullptr;
   }
 
+  const char* cmp_env = EmugPerfLog::GetOption("EMUG_UNIFORM_COMPARE");
+  m_compare_uniforms = cmp_env && std::atoi(cmp_env) != 0;
+
   // EMUG_UNIFORM_INDEX=0 keeps one uniform buffer binding per changed block.
-  const char* idx_env = std::getenv("EMUG_UNIFORM_INDEX");
+  const char* idx_env = EmugPerfLog::GetOption("EMUG_UNIFORM_INDEX");
   if (m_uniform_stream && !(idx_env && std::atoi(idx_env) == 0))
   {
     constexpr u32 RECORDS = 8192;
@@ -443,27 +447,38 @@ void GalliumVertexManager::UploadUniforms()
 
   if (g_uniform_index_mode && (vsm.dirty || psm.dirty || !m_have_record))
   {
-    // A new record only when a block really changed: draws that share a record keep the
-    // same draw index, so the driver sees no state change at all between them.
-    auto& last_vs = m_last_uniforms[EMUG_STAGE_VERTEX][UBO_VS];
-    auto& last_ps = m_last_uniforms[EMUG_STAGE_FRAGMENT][UBO_PS];
-    const auto* vbytes = reinterpret_cast<const u8*>(&vsm.constants);
-    const auto* pbytes = reinterpret_cast<const u8*>(&psm.constants);
-    const bool vs_same = last_vs.size() == sizeof(vsm.constants) &&
-                         std::memcmp(last_vs.data(), vbytes, last_vs.size()) == 0;
-    const bool ps_same = last_ps.size() == sizeof(psm.constants) &&
-                         std::memcmp(last_ps.data(), pbytes, last_ps.size()) == 0;
-    if (!m_have_record || !vs_same || !ps_same)
+    // A new record only when a block changed: draws that share a record keep the same
+    // draw index, so the driver sees no state change between them. Dolphin sets the
+    // dirty flags only when it wrote new values, so the flags are trusted here: an extra
+    // comparison against a cached copy cost more memory traffic than it ever saved
+    // (validation #2g). EMUG_UNIFORM_COMPARE=1 brings the comparison back.
+    bool write = !m_have_record;
+    if (!write && m_compare_uniforms)
     {
-      if (WriteConstantRecord())
+      auto& last_vs = m_last_uniforms[EMUG_STAGE_VERTEX][UBO_VS];
+      auto& last_ps = m_last_uniforms[EMUG_STAGE_FRAGMENT][UBO_PS];
+      const auto* vbytes = reinterpret_cast<const u8*>(&vsm.constants);
+      const auto* pbytes = reinterpret_cast<const u8*>(&psm.constants);
+      write = last_vs.size() != sizeof(vsm.constants) ||
+              std::memcmp(last_vs.data(), vbytes, last_vs.size()) != 0 ||
+              last_ps.size() != sizeof(psm.constants) ||
+              std::memcmp(last_ps.data(), pbytes, last_ps.size()) != 0;
+      if (write)
       {
-        m_have_record = true;
-        m_uniform_binds++;
         last_vs.assign(vbytes, vbytes + sizeof(vsm.constants));
         last_ps.assign(pbytes, pbytes + sizeof(psm.constants));
       }
     }
     else
+    {
+      write = true;
+    }
+    if (write && WriteConstantRecord())
+    {
+      m_have_record = true;
+      m_uniform_binds++;
+    }
+    else if (!write)
     {
       m_uniform_skips++;
     }

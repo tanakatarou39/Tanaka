@@ -24,6 +24,7 @@ if [ ! -f "$bld/build.ninja" ]; then
     -DUSE_DISCORD_PRESENCE=OFF -DENABLE_AUTOUPDATE=OFF -DUSE_RETRO_ACHIEVEMENTS=OFF \
     -DENABLE_LLVM=OFF -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
     -DENABLE_GALLIUM=ON -DEMUGALLIUM_INCLUDE_DIR="$here/include" -DEMUGALLIUM_LIBRARY="$lib" \
+    ${EXTRA_CMAKE_ARGS:-} \
     2>&1 | tee "$logdir/dolphin-cmake-$stamp.log"
 fi
 start=$(date +%s)

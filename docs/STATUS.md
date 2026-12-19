@@ -36,6 +36,15 @@
   （Intel のコンパイラーは VS が読む入力だけを詰めて並べる前提）で、2c3462b で修正。
   検証#2 の速度の数字のうち Gallium の分は描画が空だったので使えない。検証#2c で測り直す。
 
+- **Android 版（2026-12-19、端末ではまだ未確認）**: 設計は ARCHITECTURE.md §7。
+  - Mesa に KGSL 経路の freedreno（`mesa-patches/0001`、出典はパッチの先頭に記載）と、
+    NDK だけでビルドするための小さな修正（`mesa-patches/0002`）を当てる。PC 版のビルドで回帰なし。
+  - `emug_device_create2`: Android では `/dev/kgsl-3d0` を先に試し、だめなら DRM、最後に softpipe。
+  - Dolphin 側は `dlopen` で読み込む形（`EmugLoader.c`）。クラウドで、リンクしない Dolphin が
+    実行時に読み込んで描画し、Vulkan と画素一致（gx_draws100、gx_draws2000）。
+  - Android では設定値をシステムプロパティで渡せる（§7.7）。
+  - NDK ビルドと端末での実行は検証A1（`validation/request.md`）で PC から行う。
+
 ## 目標と、それに合わせた計測
 
 オーナーの目標は「Gallium 直結で、Vulkan や zink を大幅に上回る性能」。これを確かめるには、同じ GPU で

@@ -101,6 +101,7 @@ private:
   emug_stream* m_vs_records = nullptr;
   emug_stream* m_ps_records = nullptr;
   bool m_have_record = false;
+  bool m_compare_uniforms = false;
   // Submits the frame's work once per emulated frame (headless runs never present).
   Common::EventHook m_frame_hook;
   // Last block written per (stage, slot): Dolphin marks constants dirty even when the

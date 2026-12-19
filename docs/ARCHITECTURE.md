@@ -258,7 +258,9 @@ Android では DRM の render node が無いので、KGSL / kbase を直接開�
   `-Dgallium-drivers=freedreno,softpipe`（第 2 段階で `panfrost`）、`-Dfreedreno-kmds=kgsl`、
   `-Dllvm=disabled`、`-Dplatforms=`（surfaceless）、`-Demugallium=true`、GL/EGL/GBM はすべて無効。
   SPIR-V→NIR は Mesa の中で完結するので、追加の依存は zlib / zstd 程度。
-  `scripts/build_emugallium_android.sh` と `scripts/android-aarch64.cross` を新しく作る。
+  `scripts/build_emugallium_android.sh`（クロスファイルもこの中で作る）。
+  `-Dplatforms=android` を使わないので AOSP のヘッダー（cutils / log）がない。`mesa-patches/0002` で、
+  その場合は NDK の公開 API（`__system_property_get`、`__android_log_print`、libsync）を使うようにした。
 - **Dolphin Android:** Dolphin の Android ビルド（Gradle ＋ CMake）に、`ENABLE_GALLIUM` と
   `libemugallium_dolphin.so` の取り込み（`jniLibs` か `nativeLibraryDir` への配置）を足す。
   ヘッダーは `include/emugallium.h` だけ。リンクはせず `dlopen` にする（§7.2）。
@@ -302,8 +304,13 @@ PC 版で作った仕組みをそのまま使えるものと、Android 向けに
 - バックエンド選択の一覧に「Gallium（実験的）」を足す。選ばれたときだけ `libemugallium_dolphin.so` を読み込む。
 - 表示先: Dolphin Android は Java から Surface（ANativeWindow）を受け取る。Gallium バックエンドはそれを
   ASurfaceControl の子にして §7.5 の方式で出す。画面の回転やサイズ変更は、表示用バッファの作り直しで受ける。
-- 設定（`EMUG_THREADED` 相当、`sysmem` の切り替え、計測ログ）は Dolphin の GFX 設定の項目にする。
-  Android では環境変数を渡しにくいため。
+- 設定（`EMUG_THREADED` 相当、`sysmem` の切り替え、計測ログ）は最終的に Dolphin の GFX 設定の項目にする。
+  当面は環境変数の代わりにシステムプロパティで渡す（`adb shell setprop`）。`EMUG_X` は
+  `debug.mesa.emug.x`（Mesa の `os_get_option` と同じ規則）、`DOLPHIN_PERF_LOG` は `debug.dolphin.perf.log`、
+  `EMUG_FD_DEBUG` は `debug.mesa.emug.fd.debug`、ライブラリの場所は `debug.emugallium.path`。
+- 読み込みは `EmugLoader.c`（`tools/gen_emug_loader.py` で `emugallium.h` から生成）。`dlopen` して API 版を確かめ、
+  失敗したらバックエンドの初期化だけが失敗する。Gradle には `-Pemugallium.include=<include>` を渡したときだけ
+  `-DENABLE_GALLIUM=ON -DEMUGALLIUM_DLOPEN=ON` が付く（`scripts/build_dolphin_android.sh`）。
 - 計測ログ（EmugPerfLog）は logcat にも出す。
 
 ### 7.8 検証の進め方（実機で何を測るか）

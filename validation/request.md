@@ -1,5 +1,55 @@
 # 検証依頼
 
+## 検証A1: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+
+コミット 0bdff94 より後（git pull した最新）。ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
+報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
+
+端末で行うのは、テスト用のプログラムを `/data/local/tmp/emug` に置いて実行することだけ。
+終わると自動で消す（アプリのインストールや setprop はこの依頼ではしない）。
+
+### 0. 前提の確認（足りなければ、入れずにその旨を報告して止まる）
+```bash
+ls -d ~/Android/Sdk/ndk/* /opt/android-ndk* ~/android-ndk* 2>/dev/null   # 既にある NDK（参考プロジェクトで使っているもので良い）
+adb devices -l | sed 's/^[^ ]* /<serial> /'                              # 端末が 1 台つながっているか
+which glslangValidator
+```
+`ANDROID_NDK_HOME` には既にある NDK のフォルダーを指定する。
+
+### 1. 最新にして Android 向けにビルド
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export ANDROID_NDK_HOME=<既にある NDK のフォルダー>
+scripts/build_emugallium_android.sh ~/src/mesa-25.2.8 ~/build/emug-android
+scripts/build_tests_android.sh ~/build/emug-android ~/build/emug-android-tests
+file ~/build/emug-android-tests/libemugallium_dolphin.so
+```
+初回は meson が Mesa 同梱の libdrm の wrap をダウンロードする（ビルドフォルダーの中だけ）。
+
+### 2. 端末で実行
+```bash
+scripts/android_run_tests.sh ~/build/emug-android-tests
+FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # 1 回目で kgsl が失敗したときだけ
+```
+
+### 3. 返してほしいこと（文字で）
+- `git log --oneline -1`、使った NDK の版（`source.properties` の Pkg.Revision）
+- 端末の機種名・Android の版・`ro.hardware`、`/dev/kgsl-3d0` と `/dev/mali0` の `ls -l` の行（スクリプトが表示する）
+- roundtrip と triangle の出力全部（kgsl / softpipe とも）
+- `tri_kgsl.ppm` と `tri_softpipe.ppm` が両方取れたら、`python3 scripts/compare_images.py ~/build/emug-android-tests/tri_softpipe.ppm ~/build/emug-android-tests/tri_kgsl.ppm` の出力
+- ビルドや実行が失敗したら、エラー部分（前後 50 行）
+
+### 4. 参考プロジェクトについて教えてほしいこと（コードを読むだけ、変更しない）
+表示経路の設計に使う。参考プロジェクトが端末の画面に出すとき:
+- AHardwareBuffer（または ANativeWindow のバッファー）から dma-buf の fd をどうやって取り出しているか
+  （`AHardwareBuffer_getNativeHandle` の `data[0]` を使うか、EGLImage 経由か、別の方法か）
+- 取り出した fd を Gallium 側にどう渡しているか（`resource_from_handle` の WINSYS_HANDLE_TYPE_FD か、ほかか）、
+  フォーマット・stride・modifier をどこから得ているか
+- 描画の完了をどう待たせているか（sync fd / fence を使うか、glFinish 相当か）
+該当するファイル名と関数名、数行の要約で良い（コードの貼り付けは不要）。
+
+---
+
 ## 検証#2g: 定数のレコード化（定数を 1 回だけ結び、描画ごとは番号だけ）の効果
 
 コミット cbab5b7。ソースは直さない。何も入れず、設定も変えない。報告にホスト名・ユーザー名・個人のパスを書かない。

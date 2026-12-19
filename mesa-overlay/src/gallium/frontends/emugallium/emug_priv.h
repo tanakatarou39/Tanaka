@@ -74,6 +74,7 @@ struct emug_device {
    struct pipe_context *ctx;
    char name[128];
    char vendor[64];
+   const char *kmd; /* "drm", "kgsl" or "sw" */
 
    void *rast, *blend, *dsa;
 

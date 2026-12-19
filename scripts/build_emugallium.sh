@@ -5,6 +5,8 @@
 # Usage: scripts/build_emugallium.sh MESA_SRC BUILD_DIR [GALLIUM_DRIVERS]
 #   GALLIUM_DRIVERS default: llvmpipe,softpipe,radeonsi
 #   (add iris for Intel, nouveau for NVIDIA, zink to compare against Vulkan)
+#   env EXTRA_MESON_ARGS: more meson options for the first configure, e.g.
+#   "-Dfreedreno-kmds=msm,kgsl" with freedreno (Adreno over KGSL, see docs/ARCHITECTURE.md §7)
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 src="${1:?mesa source}"; bld="${2:?build dir}"; drivers="${3:-llvmpipe,softpipe,radeonsi}"
@@ -20,7 +22,7 @@ if [ ! -f "$bld/build.ninja" ]; then
     -Dllvm=enabled -Dshared-llvm=enabled -Dvideo-codecs= \
     -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-rusticl=false -Dteflon=false \
     -Dlmsensors=disabled -Dvalgrind=disabled -Dlibunwind=disabled \
-    -Demugallium=true 2>&1 | tee "$logdir/meson-setup-$stamp.log"
+    -Demugallium=true ${EXTRA_MESON_ARGS:-} 2>&1 | tee "$logdir/meson-setup-$stamp.log"
 fi
 start=$(date +%s)
 ninja -C "$bld" src/gallium/targets/emugallium/libemugallium.so 2>&1 | tee "$logdir/build-emugallium-$stamp.log"

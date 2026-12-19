@@ -3,11 +3,17 @@
 
 #include "VideoCommon/EmugPerfLog.h"
 
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <string>
+
+#ifdef __ANDROID__
+#include <sys/system_properties.h>
+#endif
 
 #include "Common/HookableEvent.h"
 #include "Common/Logging/Log.h"
@@ -103,9 +109,25 @@ void OnFrame()
 }
 }  // namespace
 
+const char* GetOption(const char* name)
+{
+  if (const char* env = std::getenv(name))
+    return env;
+#ifdef __ANDROID__
+  // EMUG_X -> debug.mesa.emug.x (Mesa's os_get_option convention), others -> debug.x.
+  std::string key = std::strncmp(name, "EMUG_", 5) == 0 ? "debug.mesa." : "debug.";
+  for (const char* c = name; *c; ++c)
+    key += *c == '_' ? '.' : static_cast<char>(std::tolower(static_cast<unsigned char>(*c)));
+  static thread_local char value[PROP_VALUE_MAX];
+  if (__system_property_get(key.c_str(), value) > 0)
+    return value;
+#endif
+  return nullptr;
+}
+
 void Init()
 {
-  const char* env = std::getenv("DOLPHIN_PERF_LOG");
+  const char* env = GetOption("DOLPHIN_PERF_LOG");
   if (!env || !env[0] || !std::strcmp(env, "0"))
     return;
   s_active = true;

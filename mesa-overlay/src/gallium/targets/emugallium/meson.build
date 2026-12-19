@@ -1,7 +1,7 @@
 # libemugallium.so: emugallium frontend + every enabled Gallium driver,
 # statically linked from this pinned Mesa tree (same pattern as lavapipe/teflon).
 libemugallium = shared_library(
-  'emugallium',
+  get_option('emugallium-name'),
   [ 'emug_target.c' ],
   include_directories : [ inc_src, inc_util, inc_include, inc_gallium, inc_gallium_aux,
                           inc_gallium_winsys, inc_gallium_drivers ],

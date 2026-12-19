@@ -1,0 +1,73 @@
+From: dolphin-gallium
+Subject: [PATCH] util: allow an NDK build without -Dplatforms=android
+
+libemugallium for Android is built with the plain NDK and -Dplatforms=
+(no EGL/gralloc), so the AOSP-only headers (cutils, log/log.h) are not
+available. ANDROID_API_LEVEL is only defined for -Dplatforms=android, so
+use it to pick the AOSP code paths and fall back to public NDK APIs
+(__system_property_get, __android_log_print) otherwise. The fallback
+keeps Mesa's property-based options (debug.mesa.*) working.
+
+diff -ru a/src/util/os_misc.c b/src/util/os_misc.c
+--- a/src/util/os_misc.c	2026-12-19 13:08:33.168244044 +0000
++++ b/src/util/os_misc.c	2026-12-19 13:08:33.230518729 +0000
+@@ -55,8 +55,24 @@
+ #if DETECT_OS_ANDROID
+ #  define LOG_TAG "MESA"
+ #  include <unistd.h>
+-#  include <log/log.h>
+-#  include <cutils/properties.h>
++#  if defined(ANDROID_API_LEVEL)
++#    include <log/log.h>
++#    include <cutils/properties.h>
++#  else
++/* NDK build without -Dplatforms=android (no libcutils/liblog headers):
++ * use the public NDK equivalents. */
++#    include <android/log.h>
++#    include <sys/system_properties.h>
++#    define PROPERTY_KEY_MAX PROP_NAME_MAX
++#    define PROPERTY_VALUE_MAX PROP_VALUE_MAX
++#    define LOG_PRI(prio, tag, ...) __android_log_print(prio, tag, __VA_ARGS__)
++static int
++property_get(const char *key, char *value, const char *default_value)
++{
++   (void)default_value;
++   return __system_property_get(key, value);
++}
++#  endif
+ #elif DETECT_OS_LINUX || DETECT_OS_CYGWIN || DETECT_OS_SOLARIS || DETECT_OS_HURD || DETECT_OS_MANAGARM
+ #  include <unistd.h>
+ #elif DETECT_OS_OPENBSD || DETECT_OS_FREEBSD
+diff -ru a/src/util/perf/cpu_trace.h b/src/util/perf/cpu_trace.h
+--- a/src/util/perf/cpu_trace.h	2026-12-19 13:08:33.176758590 +0000
++++ b/src/util/perf/cpu_trace.h	2026-12-19 13:08:33.230737935 +0000
+@@ -65,7 +65,7 @@
+  *
+  *   https://github.com/android/ndk/issues/1178
+  */
+-#elif DETECT_OS_ANDROID && !defined(__cplusplus)
++#elif DETECT_OS_ANDROID && !defined(__cplusplus) && defined(ANDROID_API_LEVEL)
+ 
+ #include <cutils/trace.h>
+ 
+@@ -206,7 +206,7 @@
+ {
+ #if defined(HAVE_PERFETTO)
+    util_perfetto_init();
+-#elif DETECT_OS_ANDROID && !defined(__cplusplus)
++#elif DETECT_OS_ANDROID && !defined(__cplusplus) && defined(ANDROID_API_LEVEL)
+    atrace_init();
+ #endif /* HAVE_PERFETTO */
+ 
+diff -ru a/src/util/u_debug_stack.c b/src/util/u_debug_stack.c
+--- a/src/util/u_debug_stack.c	2026-12-19 13:08:33.186432727 +0000
++++ b/src/util/u_debug_stack.c	2026-12-19 13:08:33.230844355 +0000
+@@ -179,7 +179,7 @@
+             frame_ip(&backtrace[i]));
+    }
+ }
+-#elif DETECT_OS_ANDROID
++#elif DETECT_OS_ANDROID && defined(ANDROID_API_LEVEL)
+    /* Not implemented here; see u_debug_stack_android.cpp */
+ #else /* ! HAVE_LIBUNWIND */
+ 

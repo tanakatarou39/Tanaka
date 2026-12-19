@@ -27,6 +27,9 @@ edit("CMakeLists.txt", "HAS_GALLIUM",
      '    message(FATAL_ERROR "ENABLE_GALLIUM needs EMUGALLIUM_INCLUDE_DIR and EMUGALLIUM_LIBRARY")\n'
      '  endif()\n  add_definitions(-DHAS_GALLIUM)\nendif()\n\n'
      'if(ENABLE_VULKAN)\n  add_definitions(-DHAS_VULKAN)\n')
+edit("CMakeLists.txt", "EMUGALLIUM_DLOPEN",
+     '  if(NOT EMUGALLIUM_INCLUDE_DIR OR NOT EMUGALLIUM_LIBRARY)\n',
+     '  if(NOT EMUGALLIUM_INCLUDE_DIR OR (NOT EMUGALLIUM_LIBRARY AND NOT EMUGALLIUM_DLOPEN))\n')
 edit("Source/Core/VideoBackends/CMakeLists.txt", "Gallium",
      'if(ENABLE_VULKAN)\n  add_subdirectory(Vulkan)\nendif()\n',
      'if(ENABLE_VULKAN)\n  add_subdirectory(Vulkan)\nendif()\n\n'
@@ -55,5 +58,26 @@ edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "EmugPerfLog::Init",
 edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "EmugPerfLog::Shutdown",
      'void VideoBackendBase::ShutdownShared()\n{\n',
      'void VideoBackendBase::ShutdownShared()\n{\n  EmugPerfLog::Shutdown();\n')
+# Android (only when the tree has it): Gallium backend loaded at run time, enabled with
+#   ./gradlew assembleDebug -Pemugallium.include=<repo>/include
+gradle = src / "Source/Android/app/build.gradle.kts"
+if gradle.exists():
+    edit("Source/Android/app/build.gradle.kts", "emugallium.include",
+         '                    "-DCMAKE_BUILD_TYPE=RelWithDebInfo"\n',
+         '                    "-DCMAKE_BUILD_TYPE=RelWithDebInfo",\n'
+         '                    // dolphin-gallium: -Pemugallium.include=<repo>/include adds the Gallium backend\n'
+         '                    *((project.findProperty("emugallium.include") as String?)?.let {\n'
+         '                        arrayOf("-DENABLE_GALLIUM=ON", "-DEMUGALLIUM_DLOPEN=ON", "-DEMUGALLIUM_INCLUDE_DIR=$it")\n'
+         '                    } ?: emptyArray())\n')
+arrays = src / "Source/Android/app/src/main/res/values/arrays.xml"
+if arrays.exists():
+    edit("Source/Android/app/src/main/res/values/arrays.xml", "Gallium3D (experimental)",
+         '        <item>@string/backend_null</item>\n    </string-array>\n    <string-array name="videoBackendValues">\n',
+         '        <item>@string/backend_null</item>\n        <item>Gallium3D (experimental)</item>\n    </string-array>\n'
+         '    <string-array name="videoBackendValues">\n')
+    edit("Source/Android/app/src/main/res/values/arrays.xml", "<item>Gallium</item>",
+         '        <item>Null</item>\n    </string-array>\n',
+         '        <item>Null</item>\n        <item>Gallium</item>\n    </string-array>\n')
+
 PY
 echo "overlay applied to $src"
