@@ -5,9 +5,12 @@
 
 #include <array>
 
+#include "Common/HookableEvent.h"
 #include "VideoCommon/AbstractGfx.h"
 #include "VideoCommon/RenderState.h"
 #include "VideoCommon/VertexManagerBase.h"
+
+typedef struct emug_stream emug_stream;
 
 namespace Gallium
 {
@@ -56,6 +59,7 @@ public:
   void DrawIndexed(u32 base_index, u32 num_indices, u32 base_vertex) override;
   void ClearRegion(const MathUtil::Rectangle<int>& target_rc, bool color_enable,
                    bool alpha_enable, bool z_enable, u32 color, u32 z) override;
+  void PresentBackbuffer() override;
   void Flush() override;
   void WaitForGPUIdle() override;
   SurfaceInfo GetSurfaceInfo() const override { return {1, 0, 1.0f, AbstractTextureFormat::Undefined}; }
@@ -72,11 +76,25 @@ public:
   GalliumVertexManager();
   ~GalliumVertexManager() override;
 
+  bool Initialize() override;
   void UploadUtilityUniforms(const void* uniforms, u32 uniforms_size) override;
 
 protected:
+  void ResetBuffer(u32 vertex_stride) override;
   void CommitBuffer(u32 num_vertices, u32 vertex_stride, u32 num_indices, u32* out_base_vertex,
                     u32* out_base_index) override;
   void UploadUniforms() override;
+
+private:
+  // Writes one uniform block for (stage, slot), through the stream when there is one.
+  void PushUniforms(int stage, u32 slot, const void* data, u32 size);
+
+  // Persistently mapped ring buffers (null: the driver cannot map persistently, and the
+  // CPU-side buffers of VertexManagerBase are copied per draw instead).
+  emug_stream* m_vertex_stream = nullptr;
+  emug_stream* m_index_stream = nullptr;
+  emug_stream* m_uniform_stream = nullptr;
+  // Submits the frame's work once per emulated frame (headless runs never present).
+  Common::EventHook m_frame_hook;
 };
 }  // namespace Gallium

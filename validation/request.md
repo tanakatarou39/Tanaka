@@ -1,5 +1,46 @@
 # 検証依頼
 
+## 検証#2e: リングバッファ化の効果を iris で測る
+
+コミット 47a533e で、頂点・インデックス・定数を常時マップしたリングバッファに直接書くようにした
+（クラウドでは画面一致）。iris で、前の方式（EMUG_STREAMS=0）と比べる。
+ソースは直さない。インストール、sudo、設定変更はしない。報告にホスト名・ユーザー名・個人のパスを書かない。
+
+### 1. 最新にしてビルド（今回は Dolphin 側も変わったので作り直す）
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+scripts/build_emugallium.sh ~/src/mesa-25.2.8 ~/build/emug-mesa llvmpipe,softpipe,iris
+scripts/build_tests.sh ~/build/emug-mesa build-tests
+scripts/build_dolphin.sh ~/src/dolphin ~/build/dolphin ~/build/emug-mesa
+B=~/build/dolphin/Binaries/dolphin-emu-nogui
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+```
+
+### 2. 画面の一致（最後のはリングが何周もした後の 60 フレーム目）
+```bash
+build-tests/roundtrip --driver hw --shaders build-tests
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_triangle.dff 8
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws100.dff 8
+FRAME=60 EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws2000.dff 30
+```
+
+### 3. 速さ（同じ回で Vulkan も測り直す）
+```bash
+EMUG_DRIVER=hw scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium Vulkan
+EMUG_DRIVER=hw EMUG_STREAMS=0 BENCH_LABEL=nostreams scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium
+EMUG_DRIVER=hw EMUG_THREADED=1 BENCH_LABEL=threaded scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium
+EMUG_DRIVER=hw scripts/profile_dff.sh $B /tmp/gx_draws2000.dff 8 Gallium
+```
+
+### 4. 返してほしいこと（文字で）
+- `git log --oneline -1`
+- 手順 2 の roundtrip の最後の行と 3 つの `compare.json`
+- 手順 3 の `summary.txt` 全体と、`profile_gx_draws2000/Gallium.txt` の先頭 120 行（パスは ~ に置き換える）
+- 失敗があればエラー部分（前後 50 行）
+
+---
+
 ## 検証#2d: CPU 時間の「床」と内訳を測る（ソースは直さない、何も入れない）
 
 検証#2c で、Gallium と Vulkan の CPU 時間はほぼ同じだった。どこを削れば大きく差がつくかを決めるため、

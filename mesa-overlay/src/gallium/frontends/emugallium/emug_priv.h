@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "pipe/p_defines.h"
+
 struct pipe_screen;
 struct pipe_context;
 struct pipe_resource;
@@ -41,6 +43,32 @@ struct emug_pipeline {
 };
 
 #define EMUG_MAX_SAMPLERS 8
+#define EMUG_MAX_STREAMS 8
+#define EMUG_STREAM_MAX_SYNC 64
+#define EMUG_NUM_STAGES 3
+#define EMUG_MAX_UBO_SLOTS 8
+
+struct pipe_fence_handle;
+struct pipe_transfer;
+
+struct emug_stream {
+   struct pipe_resource *res;
+   struct pipe_transfer *xfer;
+   uint8_t *map;
+   uint32_t size, usage, natural_align;
+   uint32_t pos;          /* next free byte */
+   uint32_t tail;         /* oldest byte the GPU may still read; tail == pos: empty */
+   uint32_t reserved_at;  /* offset handed out by the last reserve */
+   uint32_t recorded_pos; /* pos when the newest fence was recorded */
+   uint32_t written_since_record;
+   struct { struct pipe_fence_handle *fence; uint32_t pos; } sync[EMUG_STREAM_MAX_SYNC];
+   unsigned sync_head, sync_count;
+};
+
+struct emug_bound_ubo {
+   struct pipe_resource *res; /* NULL: unknown / not a stream */
+   uint32_t offset, size;
+};
 #define EMUG_SAMPLER_CACHE 32
 
 struct emug_framebuffer;
@@ -74,9 +102,23 @@ struct emug_device {
    uint32_t vb_offset;
    bool vb_dirty;
    uint64_t draw_calls;
+   struct emug_stream *streams[EMUG_MAX_STREAMS];
+   unsigned num_streams;
+   struct emug_stream *bound_vb_stream;
+   struct emug_bound_ubo bound_ubo[EMUG_NUM_STAGES][EMUG_MAX_UBO_SLOTS];
+   void *bound_velems;
    int trace_left; /* EMUG_TRACE=N: log the first N commands to stderr */
 };
 
+void emug_stream_record_fence(struct emug_device *dev, struct pipe_fence_handle *fence);
+bool emug_streams_want_fence(struct emug_device *dev);
+static inline enum pipe_shader_type
+emug_pipe_stage(unsigned emug_stage)
+{
+   return emug_stage == 0 ? PIPE_SHADER_VERTEX
+          : emug_stage == 2 ? PIPE_SHADER_GEOMETRY
+                            : PIPE_SHADER_FRAGMENT;
+}
 bool emug_driver_wants_io_intrinsics(const struct nir_shader_compiler_options *o);
 void emug_state_cleanup(struct emug_device *dev);
 void emug_bind_vertex_buffer(struct emug_device *dev);

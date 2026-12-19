@@ -35,7 +35,7 @@ extern "C" {
 #define EMUG_EXPORT __attribute__((visibility("default")))
 #endif
 
-#define EMUG_API_VERSION 2
+#define EMUG_API_VERSION 3
 
 typedef struct emug_device emug_device;
 typedef struct emug_texture emug_texture;
@@ -266,6 +266,28 @@ EMUG_EXPORT void emug_cmd_set_index_data(emug_device *dev, const uint16_t *indic
 /* slot = the "x" of Dolphin's UBO_BINDING(packing, x) (GLSL binding x - 1). */
 EMUG_EXPORT void emug_cmd_set_uniform_data(emug_device *dev, emug_stage stage, uint32_t slot,
                                            const void *data, uint32_t size);
+/* ---- API v3: persistently mapped stream buffers (ring buffers) ----
+ * The caller writes vertex, index or uniform data straight into GPU-visible memory and
+ * binds it by offset, so there is no extra copy and the same buffer stays bound across
+ * draws. reserve() returns a host pointer to at least `size` free bytes whose offset is a
+ * multiple of `align` (any value; 0 = the device's natural alignment for the usage);
+ * it may wait for the GPU when the ring is full. commit() publishes the first `size`
+ * bytes of the reservation and returns their offset. Returns NULL / fails when the
+ * driver cannot map buffers persistently or size exceeds the ring. */
+typedef struct emug_stream emug_stream;
+EMUG_EXPORT emug_stream *emug_stream_create(emug_device *dev, uint32_t usage, uint32_t size);
+EMUG_EXPORT void emug_stream_destroy(emug_device *dev, emug_stream *s);
+EMUG_EXPORT void *emug_stream_reserve(emug_device *dev, emug_stream *s, uint32_t size,
+                                      uint32_t align);
+EMUG_EXPORT uint32_t emug_stream_commit(emug_device *dev, emug_stream *s, uint32_t size);
+/* Bind a stream as the vertex buffer (draws then pass base_vertex) / the index buffer
+ * (draw_indexed's first_index counts from the start of the stream). */
+EMUG_EXPORT void emug_cmd_set_vertex_stream(emug_device *dev, emug_stream *s);
+EMUG_EXPORT void emug_cmd_set_index_stream(emug_device *dev, emug_stream *s);
+/* slot as in emug_cmd_set_uniform_data. */
+EMUG_EXPORT void emug_cmd_set_uniform_stream(emug_device *dev, emug_stage stage, uint32_t slot,
+                                             emug_stream *s, uint32_t offset, uint32_t size);
+
 /* Fragment-stage texture and sampler, slot = SAMPLER_BINDING(slot). tex NULL unbinds. */
 EMUG_EXPORT void emug_cmd_set_texture(emug_device *dev, uint32_t slot, emug_texture *tex);
 EMUG_EXPORT void emug_cmd_set_sampler(emug_device *dev, uint32_t slot,

@@ -586,6 +586,7 @@ emug_cmd_set_vertex_data(emug_device *dev, const void *data, uint32_t size, uint
       dev->stream_vb_offset = offset;
    }
    dev->vb = NULL;
+   dev->bound_vb_stream = NULL;
    dev->vb_dirty = true; /* bound lazily at draw time, after the vertex elements */
 }
 
@@ -620,6 +621,8 @@ emug_cmd_set_uniform_data(emug_device *dev, emug_stage stage, uint32_t slot, con
    u_upload_unmap(ctx->const_uploader);
    cb.buffer_size = size;
    ctx->set_constant_buffer(ctx, ps, slot, true, &cb);
+   if ((unsigned)stage < EMUG_NUM_STAGES && slot < EMUG_MAX_UBO_SLOTS)
+      dev->bound_ubo[stage][slot].res = NULL;
 }
 
 /* -------------------------------------------------------- textures/samplers */

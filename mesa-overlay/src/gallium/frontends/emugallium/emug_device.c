@@ -146,6 +146,8 @@ emug_device_destroy(emug_device *dev)
    struct pipe_context *ctx = dev->ctx;
    struct pipe_framebuffer_state fb = {0};
    ctx->set_framebuffer_state(ctx, &fb);
+   while (dev->num_streams)
+      emug_stream_destroy(dev, dev->streams[0]);
    emug_state_cleanup(dev);
    ctx->bind_rasterizer_state(ctx, NULL);
    ctx->bind_blend_state(ctx, NULL);
@@ -316,9 +318,11 @@ emug_pipeline_destroy(emug_device *dev, emug_pipeline *p)
    if (!p)
       return;
    struct pipe_context *ctx = dev->ctx;
-   if (dev->cur_pipeline == p) {
-      ctx->bind_vertex_elements_state(ctx, NULL);
+   if (dev->cur_pipeline == p)
       dev->cur_pipeline = NULL;
+   if (dev->bound_velems == p->velems) {
+      ctx->bind_vertex_elements_state(ctx, NULL);
+      dev->bound_velems = NULL;
    }
    if (p->rast) {
       if (dev->bound_rast == p->rast) {
@@ -401,6 +405,8 @@ EMUG_EXPORT void
 emug_cmd_set_pipeline(emug_device *dev, emug_pipeline *p)
 {
    struct pipe_context *ctx = dev->ctx;
+   if (dev->cur_pipeline == p)
+      return; /* everything below is already bound */
    if (dev->bound_vs != p->vs->cso) {
       ctx->bind_vs_state(ctx, p->vs->cso);
       dev->bound_vs = p->vs->cso;
@@ -429,15 +435,19 @@ emug_cmd_set_pipeline(emug_device *dev, emug_pipeline *p)
       ctx->bind_depth_stencil_alpha_state(ctx, dsa);
       dev->bound_dsa = dsa;
    }
-   ctx->bind_vertex_elements_state(ctx, p->velems);
+   if (dev->bound_velems != p->velems) {
+      ctx->bind_vertex_elements_state(ctx, p->velems);
+      dev->bound_velems = p->velems;
+      dev->vb_dirty = true; /* Gallium rule: set_vertex_buffers after binding velems */
+   }
    dev->cur_pipeline = p;
-   dev->vb_dirty = true; /* Gallium rule: set_vertex_buffers after binding velems */
 }
 
 EMUG_EXPORT void
 emug_cmd_set_vertex_buffer(emug_device *dev, emug_buffer *buf, uint32_t offset)
 {
    dev->vb = buf;
+   dev->bound_vb_stream = NULL;
    dev->vb_offset = offset;
    dev->vb_dirty = true;
 }
@@ -456,6 +466,8 @@ emug_cmd_set_uniform_buffer(emug_device *dev, emug_stage stage, uint32_t slot, e
                                  stage == EMUG_STAGE_VERTEX ? PIPE_SHADER_VERTEX
                                                             : PIPE_SHADER_FRAGMENT,
                                  slot + 1, false, &cb);
+   if (stage < EMUG_NUM_STAGES && slot + 1 < EMUG_MAX_UBO_SLOTS)
+      dev->bound_ubo[stage][slot + 1].res = NULL;
 }
 
 void
@@ -496,9 +508,15 @@ EMUG_EXPORT void
 emug_flush(emug_device *dev, int wait)
 {
    struct pipe_fence_handle *fence = NULL;
-   dev->ctx->flush(dev->ctx, wait ? &fence : NULL, 0);
-   if (fence) {
+   /* Stream buffers need a fence now and then to know what the GPU has finished with.
+    * Ask only when they have written a good part of a ring since the last one: with a
+    * threaded context, a flush that returns a fence waits for the driver thread. */
+   bool want_fence = wait || emug_streams_want_fence(dev);
+   EMUG_TRACE(dev, "flush wait=%d fence=%d\n", wait, want_fence);
+   dev->ctx->flush(dev->ctx, want_fence ? &fence : NULL, 0);
+   emug_stream_record_fence(dev, fence);
+   if (fence && wait)
       dev->screen->fence_finish(dev->screen, NULL, fence, OS_TIMEOUT_INFINITE);
+   if (fence)
       dev->screen->fence_reference(dev->screen, &fence, NULL);
-   }
 }

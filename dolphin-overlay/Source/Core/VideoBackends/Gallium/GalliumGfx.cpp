@@ -5,6 +5,12 @@
 
 #include <emugallium.h>
 
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+
+#include "Common/Logging/Log.h"
+#include "Common/MsgHandler.h"
 #include "Core/System.h"
 
 #include "VideoBackends/Gallium/GalliumObjects.h"
@@ -14,6 +20,7 @@
 #include "VideoCommon/Statistics.h"
 #include "VideoCommon/VertexShaderManager.h"
 #include "VideoCommon/VideoConfig.h"
+#include "VideoCommon/VideoEvents.h"
 
 namespace Gallium
 {
@@ -221,6 +228,13 @@ void GalliumGfx::DrawIndexed(u32 base_index, u32 num_indices, u32 base_vertex)
   emug_cmd_draw_indexed(GetDevice(), base_index, num_indices, static_cast<int32_t>(base_vertex));
 }
 
+void GalliumGfx::PresentBackbuffer()
+{
+  // One submission per frame, like the Vulkan backend. It also gives the stream buffers
+  // the fences they recycle space with.
+  emug_flush(GetDevice(), 0);
+}
+
 void GalliumGfx::Flush()
 {
   emug_flush(GetDevice(), 0);
@@ -234,20 +248,109 @@ void GalliumGfx::WaitForGPUIdle()
 // --------------------------------------------------------------------------- vertex manager
 
 GalliumVertexManager::GalliumVertexManager() = default;
-GalliumVertexManager::~GalliumVertexManager() = default;
+
+GalliumVertexManager::~GalliumVertexManager()
+{
+  m_frame_hook = {};
+  emug_device* dev = GetDevice();
+  emug_stream_destroy(dev, m_uniform_stream);
+  emug_stream_destroy(dev, m_index_stream);
+  emug_stream_destroy(dev, m_vertex_stream);
+}
+
+bool GalliumVertexManager::Initialize()
+{
+  if (!VertexManagerBase::Initialize())
+    return false;
+
+  m_frame_hook = GetVideoEvents().after_frame_event.Register(
+      [](Core::System&) { emug_flush(GetDevice(), 0); });
+
+  // EMUG_STREAMS=0 keeps the copy-per-draw path, for comparison.
+  const char* env = std::getenv("EMUG_STREAMS");
+  if (env && std::atoi(env) == 0)
+    return true;
+
+  emug_device* dev = GetDevice();
+  m_vertex_stream = emug_stream_create(dev, EMUG_BUFFER_VERTEX, VERTEX_STREAM_BUFFER_SIZE);
+  m_index_stream = emug_stream_create(dev, EMUG_BUFFER_INDEX, INDEX_STREAM_BUFFER_SIZE);
+  m_uniform_stream = emug_stream_create(dev, EMUG_BUFFER_UNIFORM, UNIFORM_STREAM_BUFFER_SIZE);
+  if (!m_vertex_stream || !m_index_stream || !m_uniform_stream)
+  {
+    WARN_LOG_FMT(VIDEO, "Gallium: no persistent stream buffers, copying per draw");
+    emug_stream_destroy(dev, m_uniform_stream);
+    emug_stream_destroy(dev, m_index_stream);
+    emug_stream_destroy(dev, m_vertex_stream);
+    m_vertex_stream = m_index_stream = m_uniform_stream = nullptr;
+  }
+  return true;
+}
+
+void GalliumVertexManager::ResetBuffer(u32 vertex_stride)
+{
+  if (!m_vertex_stream)
+  {
+    VertexManagerBase::ResetBuffer(vertex_stride);
+    return;
+  }
+  emug_device* dev = GetDevice();
+  // The vertex offset has to be a multiple of the stride, so that it is a base_vertex.
+  u8* vptr = static_cast<u8*>(
+      emug_stream_reserve(dev, m_vertex_stream, MAXVBUFFERSIZE, std::max(vertex_stride, 1u)));
+  u16* iptr = static_cast<u16*>(
+      emug_stream_reserve(dev, m_index_stream, MAXIBUFFERSIZE * sizeof(u16), sizeof(u16)));
+  if (!vptr || !iptr)
+  {
+    PanicAlertFmt("Gallium: failed to reserve stream buffer space");
+    VertexManagerBase::ResetBuffer(vertex_stride);
+    return;
+  }
+  m_base_buffer_pointer = vptr;
+  m_cur_buffer_pointer = vptr;
+  m_end_buffer_pointer = vptr + MAXVBUFFERSIZE;
+  m_index_generator.Start(iptr);
+}
 
 void GalliumVertexManager::CommitBuffer(u32 num_vertices, u32 vertex_stride, u32 num_indices,
                                         u32* out_base_vertex, u32* out_base_index)
 {
-  // The CPU-side buffers of VertexManagerBase are copied into the driver's upload buffer.
-  // A persistently mapped stream buffer would save one copy; measured later.
-  emug_cmd_set_vertex_data(GetDevice(), m_base_buffer_pointer, num_vertices * vertex_stride,
-                           vertex_stride);
-  emug_cmd_set_index_data(GetDevice(), m_cpu_index_buffer.data(), num_indices);
+  emug_device* dev = GetDevice();
   ADDSTAT(g_stats.this_frame.bytes_vertex_streamed, num_vertices * vertex_stride);
   ADDSTAT(g_stats.this_frame.bytes_index_streamed, num_indices * sizeof(u16));
-  *out_base_vertex = 0;
-  *out_base_index = 0;
+  if (!m_vertex_stream || m_base_buffer_pointer == m_cpu_vertex_buffer.data())
+  {
+    // Copy-per-draw path (also used if a reservation failed).
+    emug_cmd_set_vertex_data(dev, m_base_buffer_pointer, num_vertices * vertex_stride,
+                             vertex_stride);
+    emug_cmd_set_index_data(dev, m_cpu_index_buffer.data(), num_indices);
+    *out_base_vertex = 0;
+    *out_base_index = 0;
+    return;
+  }
+  // The data is already in GPU-visible memory: publish it and keep the same buffers bound.
+  const u32 voffset = emug_stream_commit(dev, m_vertex_stream, num_vertices * vertex_stride);
+  const u32 ioffset = emug_stream_commit(dev, m_index_stream, num_indices * sizeof(u16));
+  emug_cmd_set_vertex_stream(dev, m_vertex_stream);
+  emug_cmd_set_index_stream(dev, m_index_stream);
+  *out_base_vertex = vertex_stride ? voffset / vertex_stride : 0;
+  *out_base_index = ioffset / sizeof(u16);
+}
+
+void GalliumVertexManager::PushUniforms(int stage, u32 slot, const void* data, u32 size)
+{
+  emug_device* dev = GetDevice();
+  const auto st = static_cast<emug_stage>(stage);
+  if (m_uniform_stream)
+  {
+    if (void* ptr = emug_stream_reserve(dev, m_uniform_stream, size, 0))
+    {
+      std::memcpy(ptr, data, size);
+      const u32 offset = emug_stream_commit(dev, m_uniform_stream, size);
+      emug_cmd_set_uniform_stream(dev, st, slot, m_uniform_stream, offset, size);
+      return;
+    }
+  }
+  emug_cmd_set_uniform_data(dev, st, slot, data, size);
 }
 
 // Uniform block slots = the x of UBO_BINDING(std140, x) in the shader generators.
@@ -266,8 +369,7 @@ void GalliumVertexManager::UploadUniforms()
 
   if (vsm.dirty)
   {
-    emug_cmd_set_uniform_data(dev, EMUG_STAGE_VERTEX, UBO_VS, &vsm.constants,
-                              sizeof(vsm.constants));
+    PushUniforms(EMUG_STAGE_VERTEX, UBO_VS, &vsm.constants, sizeof(vsm.constants));
     ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, sizeof(vsm.constants));
     vsm.dirty = false;
   }
@@ -275,16 +377,14 @@ void GalliumVertexManager::UploadUniforms()
   {
     if (g_backend_info.bSupportsGeometryShaders)
     {
-      emug_cmd_set_uniform_data(dev, EMUG_STAGE_GEOMETRY, UBO_GS, &gsm.constants,
-                                sizeof(gsm.constants));
+      PushUniforms(EMUG_STAGE_GEOMETRY, UBO_GS, &gsm.constants, sizeof(gsm.constants));
       ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, sizeof(gsm.constants));
     }
     gsm.dirty = false;
   }
   if (psm.dirty)
   {
-    emug_cmd_set_uniform_data(dev, EMUG_STAGE_FRAGMENT, UBO_PS, &psm.constants,
-                              sizeof(psm.constants));
+    PushUniforms(EMUG_STAGE_FRAGMENT, UBO_PS, &psm.constants, sizeof(psm.constants));
     ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, sizeof(psm.constants));
     psm.dirty = false;
   }
@@ -292,9 +392,8 @@ void GalliumVertexManager::UploadUniforms()
   {
     if (!psm.custom_constants.empty())
     {
-      emug_cmd_set_uniform_data(dev, EMUG_STAGE_FRAGMENT, UBO_PS_CUSTOM,
-                                psm.custom_constants.data(),
-                                static_cast<u32>(psm.custom_constants.size()));
+      PushUniforms(EMUG_STAGE_FRAGMENT, UBO_PS_CUSTOM, psm.custom_constants.data(),
+                   static_cast<u32>(psm.custom_constants.size()));
     }
     psm.custom_constants_dirty = false;
   }
@@ -305,6 +404,26 @@ void GalliumVertexManager::UploadUtilityUniforms(const void* uniforms, u32 unifo
   InvalidateConstants();
   emug_device* dev = GetDevice();
   // Utility shaders declare one UBO_BINDING(std140, 1) block, visible to every stage.
+  if (m_uniform_stream)
+  {
+    // One copy, bound to every stage.
+    if (void* ptr = emug_stream_reserve(dev, m_uniform_stream, uniforms_size, 0))
+    {
+      std::memcpy(ptr, uniforms, uniforms_size);
+      const u32 offset = emug_stream_commit(dev, m_uniform_stream, uniforms_size);
+      emug_cmd_set_uniform_stream(dev, EMUG_STAGE_VERTEX, UBO_PS, m_uniform_stream, offset,
+                                  uniforms_size);
+      emug_cmd_set_uniform_stream(dev, EMUG_STAGE_FRAGMENT, UBO_PS, m_uniform_stream, offset,
+                                  uniforms_size);
+      if (g_backend_info.bSupportsGeometryShaders)
+      {
+        emug_cmd_set_uniform_stream(dev, EMUG_STAGE_GEOMETRY, UBO_PS, m_uniform_stream, offset,
+                                    uniforms_size);
+      }
+      ADDSTAT(g_stats.this_frame.bytes_uniform_streamed, uniforms_size);
+      return;
+    }
+  }
   emug_cmd_set_uniform_data(dev, EMUG_STAGE_VERTEX, UBO_PS, uniforms, uniforms_size);
   emug_cmd_set_uniform_data(dev, EMUG_STAGE_FRAGMENT, UBO_PS, uniforms, uniforms_size);
   if (g_backend_info.bSupportsGeometryShaders)

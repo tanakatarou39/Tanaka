@@ -77,3 +77,19 @@
   - VS の定数ブロックは 4112 バイトあり、Dolphin は行列が 1 つ変わるだけで全体を送り直す。
     gx_draws2000 では描画ごとに変わるので、1 フレーム約 8 MB の複製になる（Vulkan バックエンドも同じ）。
 - `scripts/profile_dff.sh`（perf で記録し、いちばん忙しいスレッドの内訳を出す）を足した。
+
+## 検証#2d の結果（2026-12-19、コミット e53adfe、perf_event_paranoid=1、ガバナー powersave）
+
+- **床（Null、gx_draws2000）:** thread CPU 1.87 / 1.97 / 1.93 ms、fps 533.5 / 506.5 / 516.3。
+  → 非スレッドの Gallium（3.69）では約 1.76 ms、Vulkan（3.60）では約 1.67 ms がバックエンドとドライバーの取り分。
+- **iris のスレッド化（EMUG_THREADED=1）:** gx_draws100 は一致（bad_pixels 0）。
+  thread CPU 2.31 / 2.43 / 2.44、process CPU 3.39 / 3.56 / 3.63、fps 430.5 / 409.2 / 408.6。
+  エミュレーションのスレッドは約 1.3 ms 軽くなり fps は約 1.5 倍、プロセス全体の CPU はほぼ同じ。
+- **perf（非スレッド、FIFO スレッドが 97%）:** libemugallium.so が 38%。上位は
+  iris_upload_dirty_render_state 7.1%、iris_set_constant_buffer 6.5%、pipe_resource_reference 2.6%、
+  iris_use_pinned_bo 1.5%、u_upload_alloc 1.2%、iris_emit_buffer_barrier_for 1.2%。
+  Vulkan は libvulkan_intel.so が 30%（シンボルなし）、StateTracker::SetPipeline 3.3%。
+- **対策（47a533e）:** 頂点・インデックス・定数を、常時マップしたリングバッファに Dolphin が直接書く。
+  同じバッファを結び続け、描画ごとには位置だけを渡す（u_upload_alloc と参照の出し入れ、余分な複製をなくす）。
+  変わらないパイプライン・頂点要素・定数範囲の結び直しも省く。EMUG_STREAMS=0 で前の方式に戻せる。
+  クラウドでは 3 つの記録とも Vulkan と一致（gx_draws2000 は 60 フレーム目、リングが何周もした後）。
