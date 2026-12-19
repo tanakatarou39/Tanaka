@@ -1,5 +1,54 @@
 # 検証依頼
 
+## 検証#2c: 頂点要素の修正後に、iris での一致と速度をもう一度見る
+
+検証#2b で、iris では描画が何も書いていないと分かった。原因は頂点要素の並べ方だった。
+Intel のシェーダーコンパイラーは「シェーダーが実際に読む入力だけを、場所の順に詰めて」並んでいる前提で、
+頂点番号（gl_VertexIndex）もその直後に置く。こちらは場所ごとに 1 つずつ穴埋めの要素を作っていたので、
+iris では位置も頂点番号もずれた要素から読んでいた。llvmpipe は場所の番号を直接見るので問題が出なかった。
+コミット 2c3462b で、読む入力だけを詰めて並べるようにした（クラウドの llvmpipe / softpipe では全テスト合格、
+Dolphin の画面も Vulkan と一致のまま）。
+
+ソースは直さない。インストール、sudo、CPU ガバナーなどの設定変更はオーナーに聞いてから。報告にホスト名・ユーザー名・個人のパスを書かない。
+
+### 1. 最新にしてビルド（Dolphin は作り直さなくてよい。共有ライブラリーを読むだけなので）
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+scripts/build_emugallium.sh ~/src/mesa-25.2.8 ~/build/emug-mesa llvmpipe,softpipe,iris
+scripts/build_tests.sh ~/build/emug-mesa build-tests
+```
+
+### 2. 単体テスト（4 項目とも PASS になるはず）
+```bash
+build-tests/roundtrip --driver hw --shaders build-tests
+```
+
+### 3. 画面の一致
+```bash
+B=~/build/dolphin/Binaries/dolphin-emu-nogui
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_triangle.dff 8
+EMUG_DRIVER=hw scripts/compare_backends_dff.sh $B /tmp/gx_draws100.dff 8
+```
+
+### 4. CPU 時間の比較（検証#2 の手順 5 と同じ。summary.txt は追記になり、BENCH_LABEL で区別できる）
+```bash
+cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor   # 記録だけ。変えない
+EMUG_DRIVER=hw scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium Vulkan OGL
+MESA_LOADER_DRIVER_OVERRIDE=zink BENCH_LABEL=zink scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 OGL
+unset VK_ICD_FILENAMES; RUNS=1 BENCH_LABEL=nvidia scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Vulkan
+```
+
+### 5. 返してほしいこと（文字で）
+- `git log --oneline -1`
+- 手順 2 の出力
+- 手順 3 の 2 つの `compare.json`
+- 手順 4 のガバナーと `summary.txt` 全体
+- 失敗があればエラー部分（前後 50 行）
+
+---
+
 ## 検証#2b: iris で Dolphin の画面が真っ黒になる原因を絞る
 
 検証#2 の途中報告で、iris では Gallium バックエンドのダンプ画面が全面黒だった（llvmpipe では一致）。

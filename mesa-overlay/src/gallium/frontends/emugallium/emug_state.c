@@ -451,6 +451,36 @@ emug_attr_format(const emug_attrib2 *a)
    return a->integer ? integer[t][c] : norm[t][c];
 }
 
+
+/* Gallium contract (and what st/mesa does): vertex element i feeds the i-th
+ * input the vertex shader reads, in location order, and there are exactly as
+ * many elements as inputs. iris/brw depend on it: brw packs the attributes by
+ * inputs_read and iris places the vertex-id/instance-id element at index
+ * "count", so an extra or missing element shifts every attribute. An input
+ * the pipeline does not provide reads the first word of the vertex buffer. */
+void *
+emug_create_velems(struct emug_device *dev, const struct emug_shader *vs,
+                   const struct pipe_vertex_element *by_location, uint32_t provided_mask)
+{
+   struct pipe_vertex_element out[PIPE_MAX_ATTRIBS];
+   memset(out, 0, sizeof(out));
+   unsigned count = 0;
+   uint32_t mask = vs ? vs->vs_input_mask : 0;
+   while (mask && count < PIPE_MAX_ATTRIBS) {
+      unsigned loc = u_bit_scan(&mask);
+      if (provided_mask & (1u << loc)) {
+         out[count] = by_location[loc];
+      } else {
+         out[count].src_format = PIPE_FORMAT_R32_FLOAT;
+         out[count].src_stride = 0;
+      }
+      count++;
+   }
+   EMUG_TRACE(dev, "vertex elements: vs reads 0x%x, provided 0x%x -> %u elements\n",
+              vs ? vs->vs_input_mask : 0, provided_mask, count);
+   return dev->ctx->create_vertex_elements_state(dev->ctx, count, out);
+}
+
 EMUG_EXPORT emug_pipeline *
 emug_pipeline_create2(emug_device *dev, const emug_pipeline_desc2 *d)
 {
@@ -458,30 +488,19 @@ emug_pipeline_create2(emug_device *dev, const emug_pipeline_desc2 *d)
    if (!d->vs || !d->fs)
       return NULL;
 
+   /* Elements by GLSL location; emug_create_velems keeps the ones the VS reads. */
    struct pipe_vertex_element ve[PIPE_MAX_ATTRIBS];
    memset(ve, 0, sizeof(ve));
-   unsigned count = 0;
+   uint32_t provided = 0;
    for (uint32_t i = 0; i < d->num_attribs; i++) {
-      if (d->attribs[i].location >= PIPE_MAX_ATTRIBS)
+      uint32_t loc = d->attribs[i].location;
+      if (loc >= PIPE_MAX_ATTRIBS || loc >= 32)
          return NULL;
-      if (d->attribs[i].location + 1 > count)
-         count = d->attribs[i].location + 1;
-   }
-   for (unsigned i = 0; i < count; i++) {
-      ve[i].src_format = PIPE_FORMAT_R32_FLOAT;
-      ve[i].src_stride = d->vertex_stride;
-   }
-   for (uint32_t i = 0; i < d->num_attribs; i++) {
-      struct pipe_vertex_element *e = &ve[d->attribs[i].location];
+      struct pipe_vertex_element *e = &ve[loc];
       e->src_offset = d->attribs[i].offset;
       e->src_format = emug_attr_format(&d->attribs[i]);
       e->src_stride = d->vertex_stride;
-   }
-   if (count == 0) {
-      /* No vertex input (utility full-screen passes): one dummy element. */
-      ve[0].src_format = PIPE_FORMAT_R32_FLOAT;
-      ve[0].src_stride = 0;
-      count = 1;
+      provided |= 1u << loc;
    }
 
    struct pipe_rasterizer_state rs;
@@ -544,7 +563,7 @@ emug_pipeline_create2(emug_device *dev, const emug_pipeline_desc2 *d)
    case EMUG_PRIM_TRIANGLE_STRIP: p->prim = MESA_PRIM_TRIANGLE_STRIP; break;
    default: p->prim = MESA_PRIM_TRIANGLES; break;
    }
-   p->velems = ctx->create_vertex_elements_state(ctx, count, ve);
+   p->velems = emug_create_velems(dev, p->vs, ve, provided);
    p->rast = ctx->create_rasterizer_state(ctx, &rs);
    p->blend = ctx->create_blend_state(ctx, &bs);
    p->dsa = ctx->create_depth_stencil_alpha_state(ctx, &dsa);

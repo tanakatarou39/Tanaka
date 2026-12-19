@@ -284,29 +284,20 @@ emug_vfmt(emug_vertex_format f)
 EMUG_EXPORT emug_pipeline *
 emug_pipeline_create(emug_device *dev, const emug_pipeline_desc *desc)
 {
-   /* Gallium vertex element i feeds VS input with driver_location i, and we
-    * set driver_location = GLSL location. So the element array is indexed
-    * by location; holes get a harmless dummy element. */
+   /* Elements by GLSL location; emug_create_velems keeps the ones the VS reads. */
    struct pipe_vertex_element ve[PIPE_MAX_ATTRIBS];
    memset(ve, 0, sizeof(ve));
-   unsigned count = 0;
+   uint32_t provided = 0;
    for (uint32_t i = 0; i < desc->num_attribs; i++) {
       uint32_t loc = desc->attribs[i].location;
-      if (loc >= PIPE_MAX_ATTRIBS)
+      if (loc >= PIPE_MAX_ATTRIBS || loc >= 32)
          return NULL;
-      if (loc + 1 > count)
-         count = loc + 1;
-   }
-   for (unsigned i = 0; i < count; i++) {
-      ve[i].src_format = PIPE_FORMAT_R32_FLOAT;
-      ve[i].src_stride = desc->vertex_stride;
-   }
-   for (uint32_t i = 0; i < desc->num_attribs; i++) {
-      struct pipe_vertex_element *e = &ve[desc->attribs[i].location];
+      struct pipe_vertex_element *e = &ve[loc];
       e->src_offset = desc->attribs[i].offset;
       e->src_format = emug_vfmt(desc->attribs[i].format);
       e->src_stride = desc->vertex_stride;
       e->vertex_buffer_index = 0;
+      provided |= 1u << loc;
    }
 
    struct emug_pipeline *p = calloc(1, sizeof(*p));
@@ -315,7 +306,7 @@ emug_pipeline_create(emug_device *dev, const emug_pipeline_desc *desc)
    emug_shader_ref(p->vs);
    emug_shader_ref(p->fs);
    p->prim = MESA_PRIM_TRIANGLES;
-   p->velems = dev->ctx->create_vertex_elements_state(dev->ctx, count, ve);
+   p->velems = emug_create_velems(dev, p->vs, ve, provided);
    return p;
 }
 

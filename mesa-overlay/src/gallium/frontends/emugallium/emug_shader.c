@@ -213,15 +213,30 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
    NIR_PASS(_, nir, nir_remove_dead_variables, nir_var_function_temp, NULL);
    NIR_PASS(_, nir, nir_opt_dce);
 
-   /* IO locations: VS inputs use the GLSL location as the vertex element
-    * index; everything else gets packed driver locations. */
+   /* IO locations. VS inputs: Gallium vertex element i feeds the i-th input
+    * the shader actually reads, in location order (what st/mesa does, and
+    * what iris/brw assume: brw packs attributes by inputs_read and puts the
+    * vertex-id/instance-id element right after them). */
+   uint32_t vs_input_mask = 0;
    if (mstage == MESA_SHADER_VERTEX) {
+      nir_shader_gather_info(nir, nir_shader_get_entrypoint(nir));
+      const uint64_t read = nir->info.inputs_read;
       nir->num_inputs = 0;
       nir_foreach_shader_in_variable(var, nir) {
-         var->data.driver_location = var->data.location - VERT_ATTRIB_GENERIC0;
-         if (var->data.driver_location + 1 > nir->num_inputs)
-            nir->num_inputs = var->data.driver_location + 1;
+         int loc = var->data.location;
+         if (loc < VERT_ATTRIB_GENERIC0 || !(read & BITFIELD64_BIT(loc)))
+            continue;
+         unsigned generic = loc - VERT_ATTRIB_GENERIC0;
+         if (generic < 32)
+            vs_input_mask |= 1u << generic;
       }
+      nir_foreach_shader_in_variable(var, nir) {
+         int loc = var->data.location;
+         unsigned generic = loc >= VERT_ATTRIB_GENERIC0 ? loc - VERT_ATTRIB_GENERIC0 : 0;
+         var->data.driver_location =
+            generic < 32 ? util_bitcount(vs_input_mask & ((1u << generic) - 1)) : 0;
+      }
+      nir->num_inputs = util_bitcount(vs_input_mask);
    } else {
       nir_assign_io_var_locations(nir, nir_var_shader_in, &nir->num_inputs, mstage);
    }
@@ -263,6 +278,7 @@ emug_shader_create_spirv(emug_device *dev, emug_stage stage, const uint32_t *wor
    sh->cso = cso;
    sh->stage = stage;
    sh->refcount = 1;
+   sh->vs_input_mask = vs_input_mask;
    return sh;
 }
 

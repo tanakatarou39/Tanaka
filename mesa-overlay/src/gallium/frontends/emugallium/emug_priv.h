@@ -30,6 +30,7 @@ struct emug_shader {
    int stage;    /* emug_stage */
    int refcount; /* the creator + every pipeline using it (Dolphin, like Vulkan,
                     may destroy a shader while pipelines built from it live on) */
+   uint32_t vs_input_mask; /* VS only: GLSL input locations the shader reads */
 };
 
 struct emug_pipeline {
@@ -89,5 +90,8 @@ void emug_bind_vertex_buffer(struct emug_device *dev);
 void emug_shader_ref(struct emug_shader *sh);
 void emug_shader_unref(struct emug_device *dev, struct emug_shader *sh);
 void emug_state_forget_texture(struct emug_device *dev, struct emug_texture *tex);
+struct pipe_vertex_element;
+void *emug_create_velems(struct emug_device *dev, const struct emug_shader *vs,
+                         const struct pipe_vertex_element *by_location, uint32_t provided_mask);
 
 #endif
