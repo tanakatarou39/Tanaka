@@ -193,14 +193,154 @@ AMD の環境（radeonsi）では:
 
 ---
 
-## 7. Android 対応の見込み
+## 7. Android 版の設計（KGSL / freedreno、kbase / panfrost）
 
-- 市販Android端末のGPUカーネルドライバーは、Adreno なら KGSL、Mali なら Arm の kbase。
-- Mesa 25.2.8 の Gallium ドライバーの対応状況:
-  - freedreno（Adreno用Gallium）: カーネルは `msm` と `virtio` のみ。KGSL対応は Vulkan の Turnip だけ。`meson.options` には「GalliumのKGSL対応は計画中/作業中」とある。
-  - panfrost（Mali用Gallium）: `panfrost` / `panthor`（メインラインLinuxのカーネルドライバー）のみ。kbase には非対応。
-- つまり **市販端末では使えるハードウェアGalliumドライバーが無い。** llvmpipe（CPU描画）は遅すぎて意味がない。zink は Gallium on Vulkan なので目的と矛盾する。
-- 現実的な選択肢: (a) メインラインLinuxを入れた端末（postmarketOS など）でのみ試す、(b) freedreno の KGSL 対応が入るのを待つ。マイルストーン12は「保留」とするのが妥当。
+2026-12-19 更新。前の版では「市販端末で使える Gallium ドライバーが無い」として保留にしていた。
+その後、参考にした別プロジェクト（スマホ上で Gallium Nine を動かす試み。以下「参考プロジェクト」）が、freedreno を
+**KGSL 経由**で、panfrost を **kbase 経由**で動かしていると分かった。この節はその構成を前提にした設計。
+参考プロジェクトについての記述は、その資料と設定を読んだ要約で、**実機では確かめていない**。
+
+### 7.1 前提（参考プロジェクトから借りるもの）
+
+| 項目 | 参考プロジェクトの構成（要約） | この設計での扱い |
+|---|---|---|
+| Adreno | freedreno を `/dev/kgsl-3d0` 直結。KGSL 層は mesa-for-android-container 系の `src/freedreno/drm/kgsl` を取り込み。`-Dfreedreno-kmds=msm,kgsl`、`MESA_LOADER_DRIVER_OVERRIDE=kgsl` | 同じ KGSL 層を、固定版 Mesa 25.2.8 への差分（`mesa-overlay/`）として取り込む |
+| Mali | panfrost を kbase（`/dev/mali0`）経由。kbase 11.11 互換の修正あり | 第 2 段階。まず Adreno |
+| ビルド | NDK r30、surfaceless、`-Dllvm=disabled`、soname を付け替えて APK の `nativeLibraryDir` に同梱 | 同じ。llvmpipe は無し（予備は softpipe） |
+| 表示 | ANativeWindow のバッファ（dma-buf）を EGLImage にして零コピー。線形にするため UBWC を避ける | 同じ考え方を Gallium の `resource_from_handle` で行う（§7.5） |
+| 同期 | KGSL の timestamp を sync file に変換 | Gallium の fence ⇔ sync file として使う（§7.6） |
+| 既知の不具合 | 高さが 4 の倍数でない線形バッファで freedreno が落ちる → `FD_MESA_DEBUG=sysmem` で回避 | 表示バッファの高さを 4 の倍数に切り上げる。sysmem は計測で比べる |
+| 読み戻し | 読み戻し用は cached coherent。640x480 が 1.35 → 0.16 ms | 読み戻し専用の staging を cached で作る（§7.5） |
+| 実測 | Adreno 650、GL の CPU 律速負荷で、kgsl 直結は zink の 1/4〜1/8 の CPU 時間 | Dolphin でも同じ比較をする（§7.8） |
+
+Mesa 25.2.8 本体の `freedreno-kmds` の `kgsl` は、Vulkan の Turnip 向けにしか効かない
+（`src/freedreno/drm/` には `msm` と `virtio` しかない）。Gallium の freedreno を KGSL で動かすには、
+上の KGSL 層を足す必要がある。
+
+### 7.2 全体構成
+
+```
+Dolphin Android（Java/Kotlin の UI はそのまま）
+  └ libmain.so（Dolphin 本体、C++）
+      └ VideoBackends/Gallium  ── emug_* C API ──┐
+                                                 │ dlopen（無ければ Gallium を選べないだけ）
+  nativeLibraryDir/libemugallium_dolphin.so ◄────┘
+      ├ emugallium フロントエンド（PC 版と同じコード）
+      ├ freedreno（Gallium） + KGSL 層 ── /dev/kgsl-3d0
+      ├ panfrost（Gallium） + kbase 層 ── /dev/mali0   （第 2 段階）
+      └ softpipe（予備。遅いが必ず動く）
+```
+
+- Dolphin 本体とは **C API だけ**でつなぐ（PC 版と同じ。§1.1）。Android では起動時に `dlopen` し、
+  見つからなければ Gallium を一覧に出さない。Vulkan / OpenGL バックエンドには影響しない。
+- soname は `libemugallium_dolphin.so` のように固有の名前にする。端末やほかのアプリの Mesa と取り違えないため。
+
+### 7.3 device 経路（GPU の開き方）
+
+今の `emug_device_create` は `pipe_loader_probe`（DRM のデバイスを探す）→ 無ければ softpipe。
+Android では DRM の render node が無いので、KGSL / kbase を直接開く経路を足す。
+
+- **API:** `emug_device_create2(const emug_device_options *)` を追加する。
+  - `kmd`: `"auto"` / `"kgsl"` / `"kbase"` / `"drm"` / `"sw"`
+  - `fd`: 呼び出し側が開いた fd を渡せる（-1 なら自分で開く）。Android の権限まわりで、Java 側から開く必要が出た場合の逃げ道。
+  - `debug`: `FD_MESA_DEBUG` 相当の文字列（`sysmem` など）。環境変数が使いにくい Android 用。
+- **auto の順番:** `/dev/kgsl-3d0` が開ければ freedreno（KGSL）、`/dev/mali0` なら panfrost（kbase）、
+  DRM の render node があれば今の経路、どれも駄目なら softpipe。選んだ経路は `emug_device_get_info` で返し、ログに出す。
+- **実装:** KGSL 層が用意する `fd_device_new`（KGSL の fd を受け取る版）から freedreno の画面を作る。
+  pipe-loader を通さず、emugallium の中で直接呼ぶ（pipe-loader の DRM 前提に手を入れないため）。
+- **確かめること:** 普通のアプリ（untrusted_app）の権限で `/dev/kgsl-3d0` と `/dev/mali0` を開けること。
+  端末のメーカー製ドライバーも同じデバイスを開くので、両方が同じプロセスにいても問題ないこと
+  （参考プロジェクト はこれで動いているはず。端末ごとに確認する）。
+
+### 7.4 ビルドと同梱
+
+- **Mesa（libemugallium）:** NDK r30 の clang で meson のクロスビルド（`aarch64-linux-android`、API 29 以上）。
+  `-Dgallium-drivers=freedreno,softpipe`（第 2 段階で `panfrost`）、`-Dfreedreno-kmds=kgsl`、
+  `-Dllvm=disabled`、`-Dplatforms=`（surfaceless）、`-Demugallium=true`、GL/EGL/GBM はすべて無効。
+  SPIR-V→NIR は Mesa の中で完結するので、追加の依存は zlib / zstd 程度。
+  `scripts/build_emugallium_android.sh` と `scripts/android-aarch64.cross` を新しく作る。
+- **Dolphin Android:** Dolphin の Android ビルド（Gradle ＋ CMake）に、`ENABLE_GALLIUM` と
+  `libemugallium_dolphin.so` の取り込み（`jniLibs` か `nativeLibraryDir` への配置）を足す。
+  ヘッダーは `include/emugallium.h` だけ。リンクはせず `dlopen` にする（§7.2）。
+- **差分ビルド:** PC 版と同じく、Mesa 側は 1 ファイル変更で数秒、Dolphin 側は Gallium バックエンドだけの変更なら数ファイル。
+  APK を作り直して `adb install -r` するまでを `scripts/android_deploy.sh` にまとめる。
+
+### 7.5 零コピーのバッファ設計
+
+PC 版で作った仕組みをそのまま使えるものと、Android 向けに足すものがある。
+
+- **頂点・インデックス・定数（済み、PC と共通）:** 常時マップしたリングに Dolphin が直接書く（`emug_stream`）。
+  定数はレコードとして並べ、描画ごとには番号だけを渡す（cbab5b7）。KGSL では書き込み専用の
+  write-combine で確保する（読み戻さないので cached は要らない）。使い切ったら新しいバッファに替える方式なので、フェンス待ちが無い。
+- **表示（新規）:** 今の Gallium バックエンドは画面に出さない（ヘッドレス）。Android では次の形にする。
+  1. 表示用バッファを 3 枚、AHardwareBuffer で確保する（RGBA8、`GPU_COLOR_OUTPUT | COMPOSER_OVERLAY`、
+     高さは 4 の倍数に切り上げ、線形）。
+  2. それぞれの dma-buf fd を Gallium に `resource_from_handle`（`WINSYS_HANDLE_TYPE_FD`、線形）で取り込む。
+  3. Dolphin の最後の表示パス（XFB → バックバッファ）を、そのバッファに直接描く。コピーは無い。
+  4. 描き終わりのフェンスを sync file にして、ASurfaceTransaction（API 29 以上）でバッファと一緒に渡す。
+  - **未確定:** AHardwareBuffer から dma-buf fd を取り出す公開 API が無い。候補は (a) `libnativewindow` の
+    `AHardwareBuffer_getNativeHandle`（多くの端末で使えるが NDK の公開 API ではない）、(b) 参考プロジェクト の
+    やり方（EGLImage 経由）をそのまま使う。参考プロジェクト のコードを読んで、どちらを使っているか確かめてから決める。
+  - UBWC（Adreno の圧縮形式）を使うと速いが、表示側と形式を合わせる必要がある。最初は線形で始める。
+- **読み戻し（新規）:** EFB の読み取り（ゲームが CPU から画面を読む）と XFB の保存は、GPU で staging バッファに
+  コピーしてから CPU で読む。staging は **cached** で確保し（参考プロジェクト で 8 倍速くなった設定）、
+  Dolphin の `AbstractStagingTexture` の「コピーを始める → 後で読む」に合わせて、待たずに次の処理へ進む。
+  今の PC 版は読み戻しが同期（その場で待つ）なので、ここは PC 版にも効く。
+
+### 7.6 同期
+
+- GPU の完了待ちはすべて Gallium の fence で表し、外とやり取りするときだけ sync file（fd）にする。
+  - 表示: 描き終わりの fence → sync file → ASurfaceTransaction の acquire fence。
+  - 表示バッファの再利用: 合成側が返す release fence（sync file）を `create_fence_fd` で取り込み、
+    次にそのバッファへ描く前に `fence_server_sync`（GPU 側で待つ。CPU は止めない）。
+- KGSL の timestamp と sync file の変換は KGSL 層が持っている前提（参考プロジェクト と同じ）。無ければ
+  `KGSL_IOCTL_TIMESTAMP_EVENT` で作る。
+- リングは PC 版と同じく、使い切ったら新しいバッファに替えるので fence を待たない。
+
+### 7.7 Dolphin Android 側の差し込み
+
+- バックエンド選択の一覧に「Gallium（実験的）」を足す。選ばれたときだけ `libemugallium_dolphin.so` を読み込む。
+- 表示先: Dolphin Android は Java から Surface（ANativeWindow）を受け取る。Gallium バックエンドはそれを
+  ASurfaceControl の子にして §7.5 の方式で出す。画面の回転やサイズ変更は、表示用バッファの作り直しで受ける。
+- 設定（`EMUG_THREADED` 相当、`sysmem` の切り替え、計測ログ）は Dolphin の GFX 設定の項目にする。
+  Android では環境変数を渡しにくいため。
+- 計測ログ（EmugPerfLog）は logcat にも出す。
+
+### 7.8 検証の進め方（実機で何を測るか）
+
+ROM は使わない。PC 版と同じ合成 FIFO ログ（`tests/dff/`）を端末に置いて使う。
+
+1. **単体テスト（Dolphin なし）:** NDK で作った `triangle` と `roundtrip` を `adb push` して実行。
+   KGSL で GPU を開けるか、4 項目の合否、`us/draw`。
+2. **画面の一致:** Dolphin Android で gx_triangle / gx_draws100 / gx_draws2000 を再生し、フレームを保存して
+   `adb pull`、`compare_images.py` で Vulkan（端末のメーカー製ドライバー）と比べる。
+3. **速さ:** gx_draws2000 で、1 フレームあたりの CPU 時間（エミュレーションのスレッドとプロセス全体）、fps、
+   最大フレーム時間。比べる相手は次の 4 つ。
+   - Gallium（freedreno / KGSL）、スレッド化あり・なし
+   - Vulkan（メーカー製ドライバー）
+   - OpenGL ES（メーカー製ドライバー）
+   - 入れられるなら Turnip（Vulkan、Mesa 製）と zink
+4. **零コピーの効果:** 表示 1 回あたりの CPU 時間、読み戻し（640x480）の時間。
+5. **端末の条件:** スマホはクロックを固定できない（root が無ければ）。各条件を短く（10 秒）、間に冷却を挟み、
+   順番を入れ替えて 3 回ずつ。温度と、可能ならクロックを記録する。数字は「同じ端末・同じ条件で比べた差」として扱う。
+
+### 7.9 リスク
+
+- KGSL 層は Mesa 本体に入っていない外部の差分。Mesa 25.2.8 に合わせる手間がかかるかもしれない。
+- 端末ごとの差: KGSL の版、Adreno の世代（6xx / 7xx / 8xx）、Android の版で動きが変わる。
+  参考プロジェクト が確かめた範囲（Adreno 650、6xx / 8xx を既定）から始める。
+- 表示の dma-buf 取り出しが公開 API で済まない可能性（§7.5）。
+- Mali（kbase）は kbase の版ごとの違いが大きい。第 2 段階に回す。
+- Dolphin 上流には出さない（§4.1）。フォーク内の個人開発。
+
+### 7.10 段取り
+
+1. 参考プロジェクト の KGSL 層と表示まわりのコードを読み、§7.5 の未確定点を決める（読むだけ）。
+2. Mesa 25.2.8 ＋ KGSL 層 ＋ emugallium を NDK でビルドし、`triangle` / `roundtrip` を端末で通す。
+3. `emug_device_create2` と KGSL の自動選択を入れる。
+4. Dolphin Android に Gallium バックエンドを足し、ヘッドレス相当（表示なし）で合成 FIFO ログを再生、フレーム保存で一致を確認。
+5. 表示（§7.5）と非同期の読み戻しを入れる。
+6. §7.8 の計測。結果が「zink や Vulkan より CPU 時間が大きく少ない」にならなければ、そのまま報告する。
 
 ---
 
@@ -235,7 +375,7 @@ AMD の環境（radeonsi）では:
 | 9 | 既存バックエンドとの描画比較 | 比較スクリプトは用意済み |
 | 10 | CPU/GPUボトルネック分析 | |
 | 11 | 最適化 | |
-| 12 | Android | 保留（§7） |
+| 12 | Android | 設計済み（§7、KGSL / freedreno から）。実装はオーナーの返事待ち |
 | 13 | 共通ライブラリ整理 | emugallium をその形で始めている |
 
 ### 次の一手
