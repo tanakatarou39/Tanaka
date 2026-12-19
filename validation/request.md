@@ -1,5 +1,49 @@
 # 検証依頼
 
+## 検証#2b: iris で Dolphin の画面が真っ黒になる原因を絞る
+
+検証#2 の途中報告で、iris では Gallium バックエンドのダンプ画面が全面黒だった（llvmpipe では一致）。
+次の 3 つで、どこで黒になるかを絞る。どれも読むだけの調査で、システムは変えない。
+
+### 1. コードを最新にしてビルドし直す
+```bash
+cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
+export RESULT_HOST=pc
+scripts/build_emugallium.sh ~/src/mesa-25.2.8 ~/build/emug-mesa llvmpipe,softpipe,iris
+scripts/build_tests.sh ~/build/emug-mesa build-tests
+scripts/build_dolphin.sh ~/src/dolphin ~/build/dolphin ~/build/emug-mesa
+```
+（この版で、llvmpipe / softpipe で範囲指定のクリアが全面に効いていた不具合も直っている）
+
+### 2. 単体テスト（Dolphin なし）
+```bash
+build-tests/roundtrip --driver hw --shaders build-tests
+build-tests/roundtrip --driver llvmpipe --shaders build-tests
+EMUG_TRACE=40 build-tests/roundtrip --driver hw --shaders build-tests 2>&1 | head -60
+```
+4 項目（クリア、転送、描画先テクスチャの読み込み、転送したテクスチャの読み込み）の PASS/FAIL を見る。
+
+### 3. Dolphin のコマンド記録
+```bash
+python3 tests/dff/make_gx_triangle.py /tmp/gx_triangle.dff
+u=$(mktemp -d); mkdir -p $u/Config
+printf '[Movie]\nDumpFrames = True\nDumpFramesSilent = True\n' > $u/Config/Dolphin.ini
+printf '[Settings]\nDumpFramesAsImages = True\n' > $u/Config/GFX.ini
+EMUG_TRACE=400 EMUG_DRIVER=hw USER_DIR=$u scripts/run_dolphin.sh \
+  ~/build/dolphin/Binaries/dolphin-emu-nogui /tmp/gx_triangle.dff 6 Gallium 2>&1 | grep -a '^emug:' > /tmp/pc_trace.txt
+head -80 /tmp/pc_trace.txt
+grep -a 'download' /tmp/pc_trace.txt | head -10
+```
+クラウドの llvmpipe での同じ記録が `validation/results/reference/gx_triangle_llvmpipe_trace.txt` にある。
+`download ... first texel` の値が 1a1a1aff（背景の灰色）か 00000000 かが手がかりになる。
+
+### 返してほしいこと（文字で）
+- 手順 2 の出力全部
+- 手順 3 の `head -80` と `grep download` の出力
+- ビルドで失敗したら、そのエラー部分
+
+---
+
 ## 検証#2: Dolphin 本体を Gallium（iris）で動かし、Vulkan（ANV）・OpenGL と比べる
 
 **見たいこと:**
@@ -41,9 +85,9 @@ Dolphin のビルドに足りないパッケージが出たら、一覧にして
 ```bash
 python3 tests/dff/make_gx_triangle.py /tmp/gx_triangle.dff
 python3 tests/dff/make_gx_triangle.py /tmp/gx_draws100.dff --draws 100 --pipelines 4
-VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json EMUG_DRIVER=hw \
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json EMUG_DRIVER=hw \
   scripts/compare_backends_dff.sh ~/build/dolphin/Binaries/dolphin-emu-nogui /tmp/gx_triangle.dff 8
-VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json EMUG_DRIVER=hw \
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json EMUG_DRIVER=hw \
   scripts/compare_backends_dff.sh ~/build/dolphin/Binaries/dolphin-emu-nogui /tmp/gx_draws100.dff 8
 ```
 `VK_ICD_FILENAMES` は Vulkan を Intel に固定するため（ファイル名が違えば `ls /usr/share/vulkan/icd.d/` で確認）。
@@ -53,7 +97,7 @@ Gallium 側が iris を使ったかは、ログの `Gallium: device '...'` の�
 ```bash
 python3 tests/dff/make_gx_triangle.py /tmp/gx_draws2000.dff --draws 2000 --pipelines 4
 B=~/build/dolphin/Binaries/dolphin-emu-nogui
-export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json
+export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.json
 EMUG_DRIVER=hw scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Gallium Vulkan OGL
 MESA_LOADER_DRIVER_OVERRIDE=zink scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 OGL   # OpenGL on zink
 unset VK_ICD_FILENAMES; RUNS=1 scripts/bench_dff.sh $B /tmp/gx_draws2000.dff 12 Vulkan  # 参考: NVIDIA

@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 
 struct pipe_screen;
 struct pipe_context;
@@ -72,11 +73,19 @@ struct emug_device {
    uint32_t vb_offset;
    bool vb_dirty;
    uint64_t draw_calls;
+   int trace_left; /* EMUG_TRACE=N: log the first N commands to stderr */
 };
 
 bool emug_driver_wants_io_intrinsics(const struct nir_shader_compiler_options *o);
 void emug_state_cleanup(struct emug_device *dev);
 void emug_bind_vertex_buffer(struct emug_device *dev);
+#define EMUG_TRACE(dev, ...)                                   \
+   do {                                                        \
+      if ((dev)->trace_left > 0) {                             \
+         (dev)->trace_left--;                                  \
+         fprintf(stderr, "emug: " __VA_ARGS__);                \
+      }                                                        \
+   } while (0)
 void emug_shader_ref(struct emug_shader *sh);
 void emug_shader_unref(struct emug_device *dev, struct emug_shader *sh);
 void emug_state_forget_texture(struct emug_device *dev, struct emug_texture *tex);

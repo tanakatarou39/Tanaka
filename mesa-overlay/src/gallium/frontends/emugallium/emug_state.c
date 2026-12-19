@@ -144,14 +144,19 @@ emug_texture_download(emug_device *dev, emug_texture *tex, uint32_t level, uint3
    struct pipe_transfer *xfer = NULL;
    const uint8_t *src =
       pipe_texture_map(dev->ctx, tex->res, level, layer, PIPE_MAP_READ, x, y, w, h, &xfer);
-   if (!src)
+   if (!src) {
+      EMUG_TRACE(dev, "download FAILED to map %ux%u\n", w, h);
       return -1;
+   }
    enum pipe_format f = tex->res->format;
    unsigned rows = util_format_get_nblocksy(f, h);
    size_t row_bytes = util_format_get_stride(f, w);
    for (unsigned r = 0; r < rows; r++)
       memcpy((uint8_t *)dst + (size_t)r * dst_stride, src + (size_t)r * xfer->stride, row_bytes);
    pipe_texture_unmap(dev->ctx, xfer);
+   EMUG_TRACE(dev, "download %s %ux%u at %u,%u first texel %02x%02x%02x%02x\n",
+              util_format_short_name(f), w, h, x, y, ((uint8_t *)dst)[0], ((uint8_t *)dst)[1],
+              ((uint8_t *)dst)[2], ((uint8_t *)dst)[3]);
    return 0;
 }
 
@@ -264,6 +269,10 @@ emug_cmd_set_framebuffer(emug_device *dev, emug_framebuffer *fb)
       dev->cur_fb = NULL;
       return;
    }
+   EMUG_TRACE(dev, "set_framebuffer %ux%u layers=%u colors=%u (%s) depth=%s\n", fb->state.width,
+              fb->state.height, fb->state.layers, fb->state.nr_cbufs,
+              fb->state.nr_cbufs ? util_format_short_name(fb->state.cbufs[0].format) : "-",
+              fb->depth ? util_format_short_name(fb->state.zsbuf.format) : "-");
    ctx->set_framebuffer_state(ctx, &fb->state);
    ctx->set_sample_mask(ctx, ~0u);
    dev->cur_fb = fb;
@@ -297,6 +306,10 @@ emug_cmd_clear(emug_device *dev, const int32_t *rect, uint32_t flags, const floa
       buffers |= PIPE_CLEAR_STENCIL;
    if (!buffers)
       return;
+   EMUG_TRACE(dev, "clear flags=%u rect=%d,%d,%d,%d rgba=%.3f,%.3f,%.3f,%.3f depth=%.6f fb=%ux%u\n",
+              flags, rect ? rect[0] : -1, rect ? rect[1] : -1, rect ? rect[2] : -1,
+              rect ? rect[3] : -1, rgba ? rgba[0] : 0, rgba ? rgba[1] : 0, rgba ? rgba[2] : 0,
+              rgba ? rgba[3] : 0, depth, dev->fb_width, dev->fb_height);
    union pipe_color_union c;
    memset(&c, 0, sizeof(c));
    if (rgba)
@@ -318,6 +331,22 @@ emug_cmd_clear(emug_device *dev, const int32_t *rect, uint32_t flags, const floa
       ss.maxy = y1;
       pss = &ss;
    }
+   if (pss && !dev->screen->caps.clear_scissored && dev->cur_fb) {
+      /* pipe->clear ignores the scissor on drivers without clear_scissored
+       * (llvmpipe, softpipe): clear the rectangle surface by surface. */
+      struct emug_framebuffer *fb = dev->cur_fb;
+      unsigned w = ss.maxx - ss.minx, h = ss.maxy - ss.miny;
+      if (buffers & PIPE_CLEAR_COLOR) {
+         for (unsigned i = 0; i < fb->state.nr_cbufs; i++)
+            dev->ctx->clear_render_target(dev->ctx, &fb->state.cbufs[i], &c, ss.minx, ss.miny, w,
+                                          h, false);
+      }
+      unsigned zs = buffers & (PIPE_CLEAR_DEPTH | PIPE_CLEAR_STENCIL);
+      if (zs && fb->depth)
+         dev->ctx->clear_depth_stencil(dev->ctx, &fb->state.zsbuf, zs, depth, 0, ss.minx,
+                                       ss.miny, w, h, false);
+      return;
+   }
    dev->ctx->clear(dev->ctx, buffers, pss, &c, depth, 0);
 }
 
@@ -338,6 +367,8 @@ emug_cmd_set_viewport(emug_device *dev, float x, float y, float w, float h, floa
    vp.swizzle_z = PIPE_VIEWPORT_SWIZZLE_POSITIVE_Z;
    vp.swizzle_w = PIPE_VIEWPORT_SWIZZLE_POSITIVE_W;
    dev->ctx->set_viewport_states(dev->ctx, 0, 1, &vp);
+   EMUG_TRACE(dev, "viewport %.1f,%.1f %.1fx%.1f depth %.3f..%.3f\n", x, y, w, h, near_depth,
+              far_depth);
 }
 
 EMUG_EXPORT void
@@ -354,6 +385,7 @@ emug_cmd_set_scissor(emug_device *dev, int32_t x, int32_t y, int32_t w, int32_t 
    if (ss.maxy < ss.miny)
       ss.maxy = ss.miny;
    dev->ctx->set_scissor_states(dev->ctx, 0, 1, &ss);
+   EMUG_TRACE(dev, "scissor %u,%u..%u,%u\n", ss.minx, ss.miny, ss.maxx, ss.maxy);
 }
 
 /* --------------------------------------------------------------- pipelines */
@@ -599,6 +631,9 @@ emug_cmd_set_texture(emug_device *dev, uint32_t slot, emug_texture *tex)
    struct pipe_sampler_view *v = tex ? tex->view : NULL;
    ctx->set_sampler_views(ctx, PIPE_SHADER_FRAGMENT, slot, 1, 0, &v);
    dev->bound_tex[slot] = tex;
+   EMUG_TRACE(dev, "set_texture slot=%u tex=%p %s %ux%u\n", slot, (void *)tex,
+              tex ? util_format_short_name(tex->res->format) : "-", tex ? tex->width : 0,
+              tex ? tex->height : 0);
 }
 
 EMUG_EXPORT void
@@ -682,6 +717,9 @@ emug_cmd_draw_indexed(emug_device *dev, uint32_t first_index, uint32_t index_cou
    draw.start = dev->ib_offset / 2 + first_index;
    draw.count = index_count;
    draw.index_bias = base_vertex;
+   EMUG_TRACE(dev, "draw_indexed first=%u count=%u base=%d pipe=%p fb=%ux%u tex0=%p\n",
+              first_index, index_count, base_vertex, (void *)dev->cur_pipeline, dev->fb_width,
+              dev->fb_height, (void *)dev->bound_tex[0]);
    dev->ctx->draw_vbo(dev->ctx, &info, 0, NULL, &draw, 1);
    dev->draw_calls++;
 }

@@ -109,6 +109,8 @@ emug_device_create(const char *driver)
       return NULL;
    }
 
+   const char *tr = getenv("EMUG_TRACE");
+   dev->trace_left = tr ? atoi(tr) : 0;
    snprintf(dev->name, sizeof(dev->name), "%s", screen->get_name(screen));
    snprintf(dev->vendor, sizeof(dev->vendor), "%s", screen->get_vendor(screen));
 
@@ -490,6 +492,8 @@ emug_cmd_draw(emug_device *dev, uint32_t first_vertex, uint32_t vertex_count)
    info.mode = dev->cur_pipeline ? dev->cur_pipeline->prim : MESA_PRIM_TRIANGLES;
    info.instance_count = 1;
    info.max_index = ~0u;
+   EMUG_TRACE(dev, "draw first=%u count=%u pipe=%p fb=%ux%u tex0=%p\n", first_vertex, vertex_count,
+              (void *)dev->cur_pipeline, dev->fb_width, dev->fb_height, (void *)dev->bound_tex[0]);
    struct pipe_draw_start_count_bias draw = {0};
    draw.start = first_vertex;
    draw.count = vertex_count;

@@ -1,0 +1,400 @@
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: clear flags=3 rect=-1,-1,-1,-1 rgba=0.000,0.000,0.000,0.000 depth=1.000000 fb=640x528
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x528.0 depth 0.000..1.000
+emug: scissor 0,0..640,528
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x528 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 0.0x0.0 depth 0.000..0.000
+emug: scissor 0,0..0,0
+emug: scissor 0,0..1,1
+emug: viewport 0.0,0.0 0.0x-0.0 depth 0.000..0.000
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel b700ecff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: download r8g8b8a8_unorm 640x480 at 0,0 first texel 1a1a1aff
+emug: scissor 0,0..640,480
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: draw_indexed first=0 count=4 base=0 pipe=PTR fb=640x528 tex0=(nil)
+emug: set_framebuffer 640x480 layers=1 colors=1 (r8g8b8a8_unorm) depth=-
+emug: viewport 0.0,0.0 640.0x480.0 depth 0.000..1.000
+emug: scissor 0,0..640,480
+emug: set_texture slot=0 tex=PTR r8g8b8a8_unorm 640x528
+emug: draw first=0 count=3 pipe=PTR fb=640x480 tex0=PTR
+emug: set_framebuffer 640x528 layers=1 colors=1 (r8g8b8a8_unorm) depth=z32_float
+emug: viewport 0.0,0.0 640.0x480.0 depth 1.000..0.000
+emug: scissor 0,0..640,480
+emug: clear flags=1 rect=0,0,640,480 rgba=0.102,0.102,0.102,0.000 depth=1.000000 fb=640x528
+emug: scissor 0,0..640,480

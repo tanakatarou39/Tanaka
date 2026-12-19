@@ -1,0 +1,2 @@
+Vulkan: exit=0 frames=573
+Gallium: exit=0 frames=782
