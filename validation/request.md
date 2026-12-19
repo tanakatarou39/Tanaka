@@ -1,11 +1,12 @@
 # 検証依頼
 
-## 検証A1（出し直し）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+## 検証A1（3 回目）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
 
-1 回目は `xf86drm.h` が見つからずビルドで止まった。Mesa は `-Dallow-fallback-for=libdrm` がないと
-libdrm の wrap を使わない（`--force-fallback-for` だけでは足りない）ためで、スクリプトを直した。
-libdrm は Mesa 同梱の wrap から静的にビルドする。前回のビルドフォルダーは、設定が変わったので自動で作り直す。
-ホストの `/usr/include/libdrm` を足す方法は使わない（x86 向けの設定が混ざるため）。
+2 回目はビルドが通り、端末で kgsl・softpipe とも `emug_device_create` で失敗した。直したこと:
+- **kgsl:** DRM 用の調べ方（PCI id・ドライバー名の取得）を通らない `pipe_loader_kgsl_probe_fd()` を足し
+  （`mesa-patches/0003`）、emugallium はそれを使う。失敗したときは理由を `MESA_LOG=file` で標準エラーに出す。
+- **softpipe:** Android 向けでは Mesa が画面なし（null）の winsys を外していた。NDK ビルドでは残すようにした（0003）。
+- **libsync:** 2 回目に PC で 1 行直した `src/util/libsync.h` の修正は、同じ内容を 0003 に入れた。
 
 公開ブランチの最新（この依頼文が入ったコミット）。ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
 報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
@@ -24,7 +25,11 @@ which glslangValidator
 `ANDROID_NDK_HOME` には既にある NDK のフォルダーを指定する。
 
 ### 1. 最新にして Android 向けにビルド
+前回 Mesa のソースに手で入れた libsync.h の 1 行は、0003 と重なるので先に元に戻す
+（戻さないと `apply_overlay.sh` が「0003 が当たらない」で止まる）。
 ```bash
+sed -i 's/^#if DETECT_OS_ANDROID && defined(HAVE_ANDROID_PLATFORM)$/#if DETECT_OS_ANDROID/' ~/src/mesa-25.2.8/src/util/libsync.h
+grep -n "^#if DETECT_OS_ANDROID" ~/src/mesa-25.2.8/src/util/libsync.h
 cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
 export ANDROID_NDK_HOME=<既にある NDK のフォルダー>
 scripts/build_emugallium_android.sh ~/src/mesa-25.2.8 ~/build/emug-android
@@ -36,7 +41,8 @@ file ~/build/emug-android-tests/libemugallium_dolphin.so
 ### 2. 端末で実行
 ```bash
 scripts/android_run_tests.sh ~/build/emug-android-tests
-FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # 1 回目で kgsl が失敗したときだけ
+FD_DEBUG=msgs scripts/android_run_tests.sh ~/build/emug-android-tests     # kgsl が失敗したときだけ（freedreno の詳しいメッセージ）
+FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # kgsl は動いたが画像がおかしいときだけ
 ```
 
 ### 3. 返してほしいこと（文字で）
@@ -45,9 +51,10 @@ FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # 1 �
 - roundtrip と triangle の出力全部（kgsl / softpipe とも）
 - `tri_kgsl.ppm` と `tri_softpipe.ppm` が両方取れたら、`python3 scripts/compare_images.py ~/build/emug-android-tests/tri_softpipe.ppm ~/build/emug-android-tests/tri_kgsl.ppm` の出力
 - ビルドや実行が失敗したら、エラー部分（前後 50 行）
-
-- ビルドがまた止まったら、参考プロジェクトの Mesa ビルド用スクリプトが libdrm をどう用意しているか
-  （wrap か、別の場所のソースか、meson の何のオプションか）を読んで、数行で教えてほしい（変更しない）。
+- `MESA: error:` で始まる行はすべて（どの段階で失敗したかが出る）
+- kgsl がまだ失敗したら、参考プロジェクトが KGSL で freedreno の画面（pipe_screen）を作るところを読んで、
+  数行で教えてほしい（変更しない）: `/dev/kgsl-3d0` の開き方、pipe-loader を使うか `fd_screen_create` などを
+  直接呼ぶか、渡している環境変数や設定、Mesa の版と当てているパッチ。
 
 ### 4. 参考プロジェクトについて教えてほしいこと（コードを読むだけ、変更しない）
 表示経路の設計に使う。参考プロジェクトが端末の画面に出すとき:

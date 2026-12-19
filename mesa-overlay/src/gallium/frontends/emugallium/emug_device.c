@@ -4,6 +4,7 @@
  * Talks to Gallium directly (pipe_screen / pipe_context). No st/mesa,
  * no GL, no Vulkan. Built inside a pinned Mesa tree.
  */
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,7 @@
 #include "pipe/p_screen.h"
 #include "pipe/p_state.h"
 #include "util/format/u_format.h"
+#include "util/log.h"
 #include "util/os_file.h"
 #include "util/os_misc.h"
 #include "util/u_inlines.h"
@@ -39,35 +41,29 @@ emug_free(void *p)
 #define EMUG_KGSL_PATH "/dev/kgsl-3d0"
 
 /* Adreno on Android: the KGSL kernel driver, not DRM. Needs Mesa built with
- * -Dfreedreno-kmds=kgsl and the KGSL backend of freedreno/drm (see
- * mesa-overlay/patches). The pipe-loader already has a "kgsl" driver
- * descriptor (an alias of msm/freedreno); the loader picks it by name. */
+ * -Dfreedreno-kmds=kgsl, the KGSL backend of freedreno/drm and
+ * pipe_loader_kgsl_probe_fd() (mesa-patches/0001 and 0003). Errors go to
+ * mesa_loge (logcat on Android, stderr with MESA_LOG=file). */
 static bool
 emug_open_kgsl(struct emug_device *dev, int given_fd, const char *debug)
 {
 #if defined(HAVE_LIBDRM) && defined(HAVE_FREEDRENO_KGSL)
    int fd = given_fd >= 0 ? os_dupfd_cloexec(given_fd) : open(EMUG_KGSL_PATH, O_RDWR | O_CLOEXEC);
-   if (fd < 0)
+   if (fd < 0) {
+      mesa_loge("emugallium: cannot open %s: %s", EMUG_KGSL_PATH, strerror(errno));
       return false;
+   }
    if (debug && debug[0])
       setenv("FD_MESA_DEBUG", debug, 1);
-   /* loader_get_driver_for_fd() cannot name a KGSL fd (no DRM version), so
-    * name it for the duration of the probe and put the old value back. */
-   const char *old = getenv("MESA_LOADER_DRIVER_OVERRIDE");
-   char *saved = old ? strdup(old) : NULL;
-   setenv("MESA_LOADER_DRIVER_OVERRIDE", "kgsl", 1);
-   bool ok = pipe_loader_drm_probe_fd(&dev->ldev, fd, false);
-   if (saved) {
-      setenv("MESA_LOADER_DRIVER_OVERRIDE", saved, 1);
-      free(saved);
-   } else {
-      unsetenv("MESA_LOADER_DRIVER_OVERRIDE");
-   }
+   bool ok = pipe_loader_kgsl_probe_fd(&dev->ldev, fd);
    close(fd); /* the pipe-loader keeps its own duplicate */
-   if (!ok)
+   if (!ok) {
+      mesa_loge("emugallium: kgsl: no kgsl driver in this build");
       return false;
+   }
    dev->screen = pipe_loader_create_screen(dev->ldev, false);
    if (!dev->screen) {
+      mesa_loge("emugallium: kgsl: freedreno screen creation failed");
       pipe_loader_release(&dev->ldev, 1);
       return false;
    }
@@ -77,6 +73,7 @@ emug_open_kgsl(struct emug_device *dev, int given_fd, const char *debug)
    (void)dev;
    (void)given_fd;
    (void)debug;
+   mesa_loge("emugallium: kgsl: not built (needs -Dfreedreno-kmds=kgsl)");
    return false;
 #endif
 }
@@ -133,11 +130,16 @@ emug_open_sw(struct emug_device *dev, const char *driver)
     * helper picks the driver from GALLIUM_DRIVER. */
    if (driver && driver[0])
       setenv("GALLIUM_DRIVER", driver, 1);
-   if (!pipe_loader_sw_probe_null(&dev->ldev))
+   if (!pipe_loader_sw_probe_null(&dev->ldev)) {
+      mesa_loge("emugallium: no null software winsys");
       return false;
+   }
    dev->screen = pipe_loader_create_screen(dev->ldev, false);
    if (dev->screen)
       dev->kmd = "sw";
+   else
+      mesa_loge("emugallium: software screen '%s' could not be created",
+                driver && driver[0] ? driver : "default");
    return dev->screen != NULL;
 }
 
@@ -200,6 +202,7 @@ emug_device_create2(const emug_device_options *opt)
    unsigned ctx_flags = (thr && atoi(thr)) ? PIPE_CONTEXT_PREFER_THREADED : 0;
    dev->ctx = screen->context_create(screen, NULL, ctx_flags);
    if (!dev->ctx) {
+      mesa_loge("emugallium: context_create failed on %s", screen->get_name(screen));
       screen->destroy(screen);
       pipe_loader_release(&dev->ldev, 1);
       free(dev);
