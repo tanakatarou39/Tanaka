@@ -19,7 +19,8 @@ tc="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
 "$here/scripts/apply_overlay.sh" "$src"
 mkdir -p "$bld"
-cross="$bld/android-aarch64.cross"
+# next to the build folder, not inside it: meson setup --wipe empties the folder
+cross="${bld%/}.android-aarch64.cross"
 cat > "$cross" <<CROSS
 [binaries]
 c = '$tc/aarch64-linux-android${api}-clang'
@@ -63,7 +64,7 @@ sig="$(printf '%s\n' "${args[@]}" | sha256sum | cut -c1-16)"
 if [ ! -f "$bld/build.ninja" ] || [ "$(cat "$bld/.emug-args" 2>/dev/null)" != "$sig" ]; then
   wipe=(); [ -f "$bld/build.ninja" ] && wipe=(--wipe)
   meson setup "${wipe[@]}" "$bld" "$src" "${args[@]}" 2>&1 | tee "$logdir/android-meson-setup-$stamp.log"
-  if ! grep -q "Dependency libdrm from subproject libdrm found: YES" "$logdir/android-meson-setup-$stamp.log"; then
+  if ! grep -Eq "Dependency libdrm from subproject [^ ]+ found: YES" "$logdir/android-meson-setup-$stamp.log"; then
     echo "error: libdrm was not built from Mesa's wrap (see the meson log above;" \
          "the first run downloads libdrm-2.4.123 from dri.freedesktop.org)" >&2
     exit 1

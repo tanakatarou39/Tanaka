@@ -1,12 +1,14 @@
 # 検証依頼
 
-## 検証A1（3 回目）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+## 検証A1（4 回目）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
 
-2 回目はビルドが通り、端末で kgsl・softpipe とも `emug_device_create` で失敗した。直したこと:
-- **kgsl:** DRM 用の調べ方（PCI id・ドライバー名の取得）を通らない `pipe_loader_kgsl_probe_fd()` を足し
-  （`mesa-patches/0003`）、emugallium はそれを使う。失敗したときは理由を `MESA_LOG=file` で標準エラーに出す。
-- **softpipe:** Android 向けでは Mesa が画面なし（null）の winsys を外していた。NDK ビルドでは残すようにした（0003）。
-- **libsync:** 2 回目に PC で 1 行直した `src/util/libsync.h` の修正は、同じ内容を 0003 に入れた。
+3 回目は softpipe が端末で合格（roundtrip 4/4、triangle 5/5）。kgsl は `invalid param id: 13` のあと
+Segmentation fault で落ちた。param 13（FD_UCHE_TRAP_BASE）は呼び出し側が失敗時の既定値を使うので原因ではない
+（表示だけ止めた、`mesa-patches/0004`）。落ちた場所はまだ分からないので、今回はクラッシュの backtrace を取る。
+- `android_run_tests.sh` が、このテストの実行中に端末の crash ログに残った roundtrip / triangle の
+  backtrace だけを表示する（logcat を読むだけ。消したり設定を変えたりはしない）。GPU の型番も表示する。
+- 3 回目の端末は Adreno 5xx 世代の可能性がある。使っている KGSL 層は主に 6xx/7xx で使われてきたもので、
+  5xx で動くかは確かめられていない。
 
 公開ブランチの最新（この依頼文が入ったコミット）。ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
 報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
@@ -25,11 +27,7 @@ which glslangValidator
 `ANDROID_NDK_HOME` には既にある NDK のフォルダーを指定する。
 
 ### 1. 最新にして Android 向けにビルド
-前回 Mesa のソースに手で入れた libsync.h の 1 行は、0003 と重なるので先に元に戻す
-（戻さないと `apply_overlay.sh` が「0003 が当たらない」で止まる）。
 ```bash
-sed -i 's/^#if DETECT_OS_ANDROID && defined(HAVE_ANDROID_PLATFORM)$/#if DETECT_OS_ANDROID/' ~/src/mesa-25.2.8/src/util/libsync.h
-grep -n "^#if DETECT_OS_ANDROID" ~/src/mesa-25.2.8/src/util/libsync.h
 cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
 export ANDROID_NDK_HOME=<既にある NDK のフォルダー>
 scripts/build_emugallium_android.sh ~/src/mesa-25.2.8 ~/build/emug-android
@@ -39,6 +37,8 @@ file ~/build/emug-android-tests/libemugallium_dolphin.so
 初回は meson が Mesa 同梱の libdrm の wrap をダウンロードする（ビルドフォルダーの中だけ）。
 
 ### 2. 端末で実行
+Adreno の端末のうち、空いているものから 6xx か 7xx の端末を選ぶ（`cat /sys/class/kgsl/kgsl-3d0/gpu_model` で分かる）。
+空いていなければ 5xx の端末で良い。両方空いていれば、両方で 1 回ずつ。
 ```bash
 scripts/android_run_tests.sh ~/build/emug-android-tests
 FD_DEBUG=msgs scripts/android_run_tests.sh ~/build/emug-android-tests     # kgsl が失敗したときだけ（freedreno の詳しいメッセージ）
@@ -52,9 +52,10 @@ FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # kgsl
 - `tri_kgsl.ppm` と `tri_softpipe.ppm` が両方取れたら、`python3 scripts/compare_images.py ~/build/emug-android-tests/tri_softpipe.ppm ~/build/emug-android-tests/tri_kgsl.ppm` の出力
 - ビルドや実行が失敗したら、エラー部分（前後 50 行）
 - `MESA: error:` で始まる行はすべて（どの段階で失敗したかが出る）
-- kgsl がまだ失敗したら、参考プロジェクトが KGSL で freedreno の画面（pipe_screen）を作るところを読んで、
-  数行で教えてほしい（変更しない）: `/dev/kgsl-3d0` の開き方、pipe-loader を使うか `fd_screen_create` などを
-  直接呼ぶか、渡している環境変数や設定、Mesa の版と当てているパッチ。
+- `== crash reports since ...` の下に出た行すべて（backtrace の関数名が原因の手がかりになる）
+- kgsl がまだ落ちたら、参考プロジェクトの `src/freedreno/drm/kgsl/` を読んで数行で教えてほしい（変更しない）:
+  `kgsl_pipe_get_param` が扱う param の一覧、Adreno 5xx を扱う分岐や制限があるか、
+  backtrace に出た関数に当たる部分で参考プロジェクト側に違う処理があるか。
 
 ### 4. 参考プロジェクトについて教えてほしいこと（コードを読むだけ、変更しない）
 表示経路の設計に使う。参考プロジェクトが端末の画面に出すとき:

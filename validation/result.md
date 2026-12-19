@@ -1,5 +1,14 @@
 # 検証結果
 
+## 検証A1（Android、2026-12-19）
+
+- 1 回目: NDK ビルドで `xf86drm.h` がない。Mesa は `-Dallow-fallback-for=libdrm` がないと libdrm の wrap を使わない → スクリプトを修正。
+- 2 回目: ビルド通過（NDK の `android/sync.h` は sync_merge だけなので libsync.h を修正、のちに `mesa-patches/0003`）。
+  端末（Adreno、Android 15）で kgsl・softpipe とも `emug_device_create` で失敗。Mesa のエラーは logcat に出ていて見えていなかった。
+- 3 回目（`mesa-patches/0003`: KGSL を DRM の調べ方から外す、null winsys を残す）: 端末（Adreno、Android 11）で
+  **softpipe 合格**（roundtrip 4/4、triangle 5/5、初期化 47.7 ms、最初のフレーム 10.23 ms、20000 draws で 34.28 µs/draw）。
+  kgsl は `invalid param id: 13`（FD_UCHE_TRAP_BASE、原因ではない）のあと Segmentation fault。4 回目で backtrace を取る。
+
 ## 検証#1 の結果（2026-12-19、PC セッションからチャンネル経由で受け取った要約）
 
 ログ全文はまだこちらに届いていない。以下は PC セッションの報告をチャンネル側がまとめたもの。
