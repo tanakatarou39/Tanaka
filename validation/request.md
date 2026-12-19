@@ -1,17 +1,24 @@
 # 検証依頼
 
-## 検証A1: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+## 検証A1（出し直し）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+
+1 回目は `xf86drm.h` が見つからずビルドで止まった。Mesa は `-Dallow-fallback-for=libdrm` がないと
+libdrm の wrap を使わない（`--force-fallback-for` だけでは足りない）ためで、スクリプトを直した。
+libdrm は Mesa 同梱の wrap から静的にビルドする。前回のビルドフォルダーは、設定が変わったので自動で作り直す。
+ホストの `/usr/include/libdrm` を足す方法は使わない（x86 向けの設定が混ざるため）。
 
 公開ブランチの最新（この依頼文が入ったコミット）。ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
 報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
 
 端末で行うのは、テスト用のプログラムを `/data/local/tmp/emug` に置いて実行することだけ。
 終わると自動で消す（アプリのインストールや setprop はこの依頼ではしない）。
+端末は、依頼メッセージで伝える決まりに従ってロックを取ってから使い、終わったら外す。
+`adb` には使う端末を `ANDROID_SERIAL=<端末>` で指定する（スクリプトはそのまま渡す）。
 
 ### 0. 前提の確認（足りなければ、入れずにその旨を報告して止まる）
 ```bash
 ls -d ~/Android/Sdk/ndk/* /opt/android-ndk* ~/android-ndk* 2>/dev/null   # 既にある NDK（参考プロジェクトで使っているもので良い）
-adb devices -l | sed 's/^[^ ]* /<serial> /'                              # 端末が 1 台つながっているか
+adb devices -l | sed 's/^[^ ]* /<serial> /'                              # 端末がつながっているか
 which glslangValidator
 ```
 `ANDROID_NDK_HOME` には既にある NDK のフォルダーを指定する。
@@ -38,6 +45,9 @@ FD_DEBUG=sysmem scripts/android_run_tests.sh ~/build/emug-android-tests   # 1 �
 - roundtrip と triangle の出力全部（kgsl / softpipe とも）
 - `tri_kgsl.ppm` と `tri_softpipe.ppm` が両方取れたら、`python3 scripts/compare_images.py ~/build/emug-android-tests/tri_softpipe.ppm ~/build/emug-android-tests/tri_kgsl.ppm` の出力
 - ビルドや実行が失敗したら、エラー部分（前後 50 行）
+
+- ビルドがまた止まったら、参考プロジェクトの Mesa ビルド用スクリプトが libdrm をどう用意しているか
+  （wrap か、別の場所のソースか、meson の何のオプションか）を読んで、数行で教えてほしい（変更しない）。
 
 ### 4. 参考プロジェクトについて教えてほしいこと（コードを読むだけ、変更しない）
 表示経路の設計に使う。参考プロジェクトが端末の画面に出すとき:
