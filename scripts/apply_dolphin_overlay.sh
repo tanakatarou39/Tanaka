@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Add the Gallium video backend to a Dolphin source tree (idempotent).
+# Usage: scripts/apply_dolphin_overlay.sh DOLPHIN_SRC
+# Then configure Dolphin with:
+#   -DENABLE_GALLIUM=ON -DEMUGALLIUM_INCLUDE_DIR=<repo>/include
+#   -DEMUGALLIUM_LIBRARY=<mesa build>/src/gallium/targets/emugallium/libemugallium.so
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+src="${1:?dolphin source dir}"
+[ -f "$src/Source/Core/VideoCommon/VideoBackendBase.cpp" ] || { echo "not a Dolphin tree: $src" >&2; exit 1; }
+cp -r "$here/dolphin-overlay/." "$src/"
+python3 - "$src" <<'PY'
+import sys, pathlib
+src = pathlib.Path(sys.argv[1])
+def edit(rel, marker, old, new):
+    p = src / rel; t = p.read_text()
+    if marker in t: return
+    if old not in t: sys.exit(f"anchor not found in {rel}: {old!r}")
+    p.write_text(t.replace(old, new, 1)); print("patched", rel)
+edit("CMakeLists.txt", "ENABLE_GALLIUM",
+     'option(ENABLE_VULKAN "Enables vulkan video backend" ON)\n',
+     'option(ENABLE_VULKAN "Enables vulkan video backend" ON)\n'
+     'option(ENABLE_GALLIUM "Enables the Gallium3D video backend (needs libemugallium)" OFF)\n')
+edit("CMakeLists.txt", "HAS_GALLIUM",
+     'if(ENABLE_VULKAN)\n  add_definitions(-DHAS_VULKAN)\n',
+     'if(ENABLE_GALLIUM)\n  if(NOT EMUGALLIUM_INCLUDE_DIR OR NOT EMUGALLIUM_LIBRARY)\n'
+     '    message(FATAL_ERROR "ENABLE_GALLIUM needs EMUGALLIUM_INCLUDE_DIR and EMUGALLIUM_LIBRARY")\n'
+     '  endif()\n  add_definitions(-DHAS_GALLIUM)\nendif()\n\n'
+     'if(ENABLE_VULKAN)\n  add_definitions(-DHAS_VULKAN)\n')
+edit("Source/Core/VideoBackends/CMakeLists.txt", "Gallium",
+     'if(ENABLE_VULKAN)\n  add_subdirectory(Vulkan)\nendif()\n',
+     'if(ENABLE_VULKAN)\n  add_subdirectory(Vulkan)\nendif()\n\n'
+     'if(ENABLE_GALLIUM)\n  add_subdirectory(Gallium)\nendif()\n')
+edit("Source/Core/Core/CMakeLists.txt", "videogallium",
+     'if(ENABLE_VULKAN)\n  target_link_libraries(core PUBLIC videovulkan)\nendif()\n',
+     'if(ENABLE_VULKAN)\n  target_link_libraries(core PUBLIC videovulkan)\nendif()\n\n'
+     'if(ENABLE_GALLIUM)\n  target_link_libraries(core PUBLIC videogallium)\nendif()\n')
+edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "Gallium",
+     '#ifdef HAS_VULKAN\n#include "VideoBackends/Vulkan/VideoBackend.h"\n',
+     '#ifdef HAS_GALLIUM\n#include "VideoBackends/Gallium/VideoBackend.h"\n#endif\n'
+     '#ifdef HAS_VULKAN\n#include "VideoBackends/Vulkan/VideoBackend.h"\n')
+edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "Gallium::VideoBackend",
+     '    backends.push_back(std::make_unique<Null::VideoBackend>());\n',
+     '#ifdef HAS_GALLIUM\n    backends.push_back(std::make_unique<Gallium::VideoBackend>());\n#endif\n'
+     '    backends.push_back(std::make_unique<Null::VideoBackend>());\n')
+edit("Source/Core/VideoCommon/CMakeLists.txt", "EmugPerfLog",
+     '  DriverDetails.cpp\n  DriverDetails.h\n',
+     '  DriverDetails.cpp\n  DriverDetails.h\n  EmugPerfLog.cpp\n  EmugPerfLog.h\n')
+edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "EmugPerfLog.h",
+     '#include "VideoCommon/VideoBackendBase.h"\n',
+     '#include "VideoCommon/VideoBackendBase.h"\n#include "VideoCommon/EmugPerfLog.h"\n')
+edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "EmugPerfLog::Init",
+     '  g_shader_cache->InitializeShaderCache();\n',
+     '  g_shader_cache->InitializeShaderCache();\n  EmugPerfLog::Init();\n')
+edit("Source/Core/VideoCommon/VideoBackendBase.cpp", "EmugPerfLog::Shutdown",
+     'void VideoBackendBase::ShutdownShared()\n{\n',
+     'void VideoBackendBase::ShutdownShared()\n{\n  EmugPerfLog::Shutdown();\n')
+PY
+echo "overlay applied to $src"

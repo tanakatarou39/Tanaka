@@ -1,0 +1,3 @@
+compare llvmpipe_thr1.ppm vs llvmpipe: {"match": true, "width": 256, "height": 256, "bad_pixels": 0, "bad_ratio": 0.0, "max_channel_diff": 0, "psnr_db": null, "tol": 2}
+compare softpipe_thr0.ppm vs llvmpipe: {"match": true, "width": 256, "height": 256, "bad_pixels": 0, "bad_ratio": 0.0, "max_channel_diff": 0, "psnr_db": null, "tol": 2}
+compare softpipe_thr1.ppm vs llvmpipe: {"match": true, "width": 256, "height": 256, "bad_pixels": 0, "bad_ratio": 0.0, "max_channel_diff": 0, "psnr_db": null, "tol": 2}

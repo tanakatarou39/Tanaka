@@ -1,0 +1,1 @@
+{"driver":"softpipe","software":1,"init_ms":27.047,"shader_ms":2.633,"first_frame_ms":2.199,"bench_draws":200000,"submit_ms":750.739,"total_ms":751.379,"checks_failed":0}

@@ -1,0 +1,7 @@
+dff=gx_draws2000 seconds=12 runs=2 EMUG_DRIVER=llvmpipe
+perf-summary: backend=Vulkan frames=244 wall_s=9.885 fps=24.7 thread_cpu_ms_per_frame=5.8779 process_cpu_ms_per_frame=47.8536 wall_ms_per_frame=40.5128 max_frame_ms=230.566
+perf-summary: backend=Vulkan frames=232 wall_s=9.844 fps=23.6 thread_cpu_ms_per_frame=6.1601 process_cpu_ms_per_frame=50.1173 wall_ms_per_frame=42.4328 max_frame_ms=261.047
+perf-summary: backend=Gallium frames=600 wall_s=9.805 fps=61.2 thread_cpu_ms_per_frame=15.4472 process_cpu_ms_per_frame=24.7088 wall_ms_per_frame=16.3417 max_frame_ms=23.780
+perf-summary: backend=Gallium frames=662 wall_s=9.841 fps=67.3 thread_cpu_ms_per_frame=14.0565 process_cpu_ms_per_frame=22.7633 wall_ms_per_frame=14.8649 max_frame_ms=21.432
+OGL run 1: no summary (see OGL_1.log)
+OGL run 2: no summary (see OGL_2.log)

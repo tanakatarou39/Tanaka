@@ -1,0 +1,1 @@
+{"driver":"llvmpipe (LLVM 18.1.3, 256 bits)","software":1,"init_ms":25.979,"shader_ms":1.107,"first_frame_ms":25.793,"bench_draws":200000,"submit_ms":91.495,"total_ms":120.257,"checks_failed":0}

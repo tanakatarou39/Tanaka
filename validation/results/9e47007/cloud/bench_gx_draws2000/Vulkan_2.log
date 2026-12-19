@@ -1,0 +1,287 @@
+57:52:304 Core/Core.cpp:237 I[BOOT]: Starting core = GameCube mode
+57:52:305 Core/Core.cpp:238 I[BOOT]: CPU Thread separate = No
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_device_group_creation
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_display
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_external_fence_capabilities
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_external_memory_capabilities
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_external_semaphore_capabilities
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_get_display_properties2
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_get_physical_device_properties2
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_get_surface_capabilities2
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_surface
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_surface_protected_capabilities
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_wayland_surface
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_xcb_surface
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_xlib_surface
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_acquire_drm_display
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_acquire_xlib_display
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_debug_report
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_debug_utils
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_direct_mode_display
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_display_surface_counter
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_headless_surface
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_surface_maintenance1
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_swapchain_colorspace
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_portability_enumeration
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_LUNARG_direct_driver_loading
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:336 I[Video]: Enabling extension: VK_KHR_get_physical_device_properties2
+57:52:340 VideoBackends/Vulkan/VulkanContext.cpp:336 I[Video]: Enabling extension: VK_EXT_debug_utils
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_device_group_creation
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_display
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_external_fence_capabilities
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_external_memory_capabilities
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_external_semaphore_capabilities
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_get_display_properties2
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_get_physical_device_properties2
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_get_surface_capabilities2
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_surface
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_surface_protected_capabilities
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_wayland_surface
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_xcb_surface
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_xlib_surface
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_acquire_drm_display
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_acquire_xlib_display
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_debug_report
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_debug_utils
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_direct_mode_display
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_display_surface_counter
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_headless_surface
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_surface_maintenance1
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_EXT_swapchain_colorspace
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_KHR_portability_enumeration
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:319 I[Video]: Available extension: VK_LUNARG_direct_driver_loading
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:336 I[Video]: Enabling extension: VK_KHR_get_physical_device_properties2
+57:52:433 VideoBackends/Vulkan/VulkanContext.cpp:336 I[Video]: Enabling extension: VK_EXT_debug_utils
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:702 I[Video]: 1 vulkan queue families
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_8bit_storage
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_16bit_storage
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_acceleration_structure
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_bind_memory2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_buffer_device_address
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_compute_shader_derivatives
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_copy_commands2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_create_renderpass2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_dedicated_allocation
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_deferred_host_operations
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_depth_stencil_resolve
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_descriptor_update_template
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_device_group
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_draw_indirect_count
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_driver_properties
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_dynamic_rendering
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_dynamic_rendering_local_read
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_external_fence
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_external_memory
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_external_memory_fd
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_external_semaphore
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_format_feature_flags2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_get_memory_requirements2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_global_priority
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_image_format_list
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_imageless_framebuffer
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_incremental_present
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_index_type_uint8
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_line_rasterization
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_load_store_op_none
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance1
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance3
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance4
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance5
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance6
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance7
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_maintenance8
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_map_memory2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_multiview
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_pipeline_library
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_push_descriptor
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_ray_query
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_ray_tracing_maintenance1
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_ray_tracing_pipeline
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_ray_tracing_position_fetch
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_relaxed_block_layout
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_sampler_mirror_clamp_to_edge
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_sampler_ycbcr_conversion
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_separate_depth_stencil_layouts
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_atomic_int64
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_clock
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_draw_parameters
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_expect_assume
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_float16_int8
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_float_controls
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_float_controls2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_integer_dot_product
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_maximal_reconvergence
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_non_semantic_info
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_quad_control
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_relaxed_extended_instruction
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_subgroup_extended_types
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_subgroup_rotate
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_shader_terminate_invocation
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_spirv_1_4
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_storage_buffer_storage_class
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_swapchain
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_swapchain_mutable_format
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_synchronization2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_timeline_semaphore
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_uniform_buffer_standard_layout
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_variable_pointers
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_vertex_attribute_divisor
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_vulkan_memory_model
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_workgroup_memory_explicit_layout
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_KHR_zero_initialize_workgroup_memory
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_4444_formats
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_attachment_feedback_loop_dynamic_state
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_attachment_feedback_loop_layout
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_border_color_swizzle
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_calibrated_timestamps
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_color_write_enable
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_conditional_rendering
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_custom_border_color
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_depth_bias_control
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_depth_clip_control
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_depth_clip_enable
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_depth_range_unrestricted
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_descriptor_buffer
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_descriptor_indexing
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_device_generated_commands
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_dynamic_rendering_unused_attachments
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_extended_dynamic_state
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_extended_dynamic_state2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_extended_dynamic_state3
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_external_memory_dma_buf
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_external_memory_host
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_fragment_shader_interlock
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_graphics_pipeline_library
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_hdr_metadata
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_host_image_copy
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_host_query_reset
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_image_2d_view_of_3d
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_image_robustness
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_image_sliced_view_of_3d
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_index_type_uint8
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_inline_uniform_block
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_legacy_vertex_attributes
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_line_rasterization
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_load_store_op_none
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_memory_budget
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_memory_priority
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_mesh_shader
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_multi_draw
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_multisampled_render_to_single_sampled
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_mutable_descriptor_type
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_nested_command_buffer
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_non_seamless_cube_map
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_pageable_device_local_memory
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_pipeline_creation_cache_control
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_pipeline_creation_feedback
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_pipeline_library_group_handles
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_pipeline_protected_access
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_pipeline_robustness
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_post_depth_coverage
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_primitive_topology_list_restart
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_primitives_generated_query
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_private_data
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_provoking_vertex
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_queue_family_foreign
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_rasterization_order_attachment_access
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_robustness2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_sampler_filter_minmax
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_scalar_block_layout
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_separate_stencil_usage
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_atomic_float
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_atomic_float2
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_demote_to_helper_invocation
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_image_atomic_int64
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_object
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_replicated_composites
+57:52:439 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_stencil_export
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_subgroup_ballot
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_subgroup_vote
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_shader_viewport_index_layer
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_subgroup_size_control
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_swapchain_maintenance1
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_texel_buffer_alignment
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_tooling_info
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_transform_feedback
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_vertex_attribute_divisor
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_vertex_input_dynamic_state
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_ycbcr_2plane_444_formats
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_ycbcr_image_arrays
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_EXT_zero_initialize_device_memory
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_AMDX_shader_enqueue
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_ANDROID_external_memory_android_hardware_buffer
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_ARM_rasterization_order_attachment_access
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_GOOGLE_decorate_string
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:636 I[Video]: Available extension: VK_GOOGLE_hlsl_functionality1
+57:52:440 VideoBackends/Vulkan/VulkanContext.cpp:642 I[Video]: Enabling extension: VK_EXT_memory_budget
+57:52:583 VideoCommon/ShaderCache.cpp:273 I[Video]: Loaded 0 cached shaders from /tmp/tmp.hbxmBBu49Q/Cache/Shaders/Vulkan-uber-vs-2C6FFF40.cache
+57:52:583 VideoCommon/ShaderCache.cpp:273 I[Video]: Loaded 0 cached shaders from /tmp/tmp.hbxmBBu49Q/Cache/Shaders/Vulkan-uber-ps-2C6FFF40.cache
+57:52:583 VideoCommon/ShaderCache.cpp:273 I[Video]: Loaded 0 cached shaders from /tmp/tmp.hbxmBBu49Q/Cache/Shaders/Vulkan-gs-2C6FFF40.cache
+57:52:583 VideoCommon/ShaderCache.cpp:273 I[Video]: Loaded 0 cached shaders from /tmp/tmp.hbxmBBu49Q/Cache/Shaders/Vulkan-specialized-vs-00000000-2C6FFF40.cache
+57:52:583 VideoCommon/ShaderCache.cpp:273 I[Video]: Loaded 0 cached shaders from /tmp/tmp.hbxmBBu49Q/Cache/Shaders/Vulkan-specialized-ps-00000000-2C6FFF40.cache
+57:52:583 VideoCommon/ShaderCache.cpp:865 I[Video]: Read 0 pipeline UIDs from /tmp/tmp.hbxmBBu49Q/Cache/00000000.uidcache
+57:52:584 Core/Boot/Boot.cpp:668 N[BOOT]: Booting DFF: /tmp/gx_draws2000.dff
+57:52:678 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:53:009 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:53:259 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:53:506 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:53:707 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 22 frames/s, thread CPU 6.683 ms/frame
+57:53:742 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:53:990 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:54:240 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:54:488 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:54:716 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 24 frames/s, thread CPU 6.493 ms/frame
+57:54:744 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:55:005 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:55:245 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:55:496 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:55:746 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 23 frames/s, thread CPU 5.986 ms/frame
+57:55:775 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:56:029 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:56:294 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:56:559 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:56:800 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 23 frames/s, thread CPU 5.970 ms/frame
+57:56:831 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:57:125 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:57:365 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:57:602 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:57:806 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 23 frames/s, thread CPU 6.512 ms/frame
+57:57:838 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:58:087 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:58:340 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:58:585 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:58:808 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 26 frames/s, thread CPU 5.966 ms/frame
+57:58:826 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:59:069 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:59:321 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:59:571 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+57:59:812 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 27 frames/s, thread CPU 5.806 ms/frame
+57:59:814 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:00:052 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:00:300 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:00:543 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:00:815 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 24 frames/s, thread CPU 6.639 ms/frame
+58:00:816 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:01:055 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:01:305 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:01:571 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:01:817 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 23 frames/s, thread CPU 6.193 ms/frame
+58:01:822 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:02:071 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:02:311 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:02:566 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:02:821 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:03:045 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 20 frames/s, thread CPU 6.420 ms/frame
+58:03:080 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:03:346 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:03:610 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:03:873 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:04:084 VideoCommon/EmugPerfLog.cpp:92 N[Video]: perf: Vulkan 23 frames/s, thread CPU 6.214 ms/frame
+58:04:112 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+A signal was received. A second signal will force Dolphin to stop.
+ 58:04:348 VideoBackends/Vulkan/VKVertexManager.cpp:288 W[Video]: Executing command buffer while waiting for space in uniform buffer
+58:04:563 VideoCommon/EmugPerfLog.cpp:134 N[Video]: perf-summary: backend=Vulkan frames=232 wall_s=9.844 fps=23.6 thread_cpu_ms_per_frame=6.1601 process_cpu_ms_per_frame=50.1173 wall_ms_per_frame=42.4328 max_frame_ms=261.047
+perf-summary: backend=Vulkan frames=232 wall_s=9.844 fps=23.6 thread_cpu_ms_per_frame=6.1601 process_cpu_ms_per_frame=50.1173 wall_ms_per_frame=42.4328 max_frame_ms=261.047
+Dolphin f581ec5 | JIT64 SC | Vulkan | HLE
+run_dolphin: exit=0

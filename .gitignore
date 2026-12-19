@@ -1,0 +1,6 @@
+build/
+build-tests/
+*.o
+*.so
+__pycache__/
+validation/results/nocommit/

@@ -1,0 +1,10 @@
+device: llvmpipe (LLVM 18.1.3, 256 bits) | vendor: Mesa | software: 1 | io_intrinsics: 0 | init 26.0 ms
+shaders (SPIR-V -> NIR -> CSO, 2 stages): 1.11 ms
+first frame (incl. first-draw JIT on llvmpipe): 25.79 ms -> /root/work/dolphin-gallium/validation/results/f628110/vm/triangle/llvmpipe_thr0.ppm
+  top is red               (128, 40) rgba=(236,  9, 10,255) ok
+  bottom-left is green     ( 50,220) rgba=( 12,218, 25,255) ok
+  bottom-right is blue     (205,220) rgba=( 12, 25,218,255) ok
+  corner is background     (  5,  5) rgba=( 26, 26, 26,255) ok
+  center is inside         (128,150) rgba=( 99, 77, 78,255) ok
+bench: 200000 draws | submit 91.5 ms (0.46 us/draw) | submit+finish 120.3 ms
+PASS (0 check(s) failed)

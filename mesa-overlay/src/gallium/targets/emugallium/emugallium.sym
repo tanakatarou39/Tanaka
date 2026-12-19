@@ -1,0 +1,6 @@
+{
+  global:
+    emug_*;
+  local:
+    *;
+};

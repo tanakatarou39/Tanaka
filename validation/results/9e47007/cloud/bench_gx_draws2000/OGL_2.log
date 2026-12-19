@@ -1,0 +1,4 @@
+59:00:412 Core/Core.cpp:237 I[BOOT]: Starting core = GameCube mode
+59:00:412 Core/Core.cpp:238 I[BOOT]: CPU Thread separate = No
+Failed to initialize video backend!
+run_dolphin: exit=0

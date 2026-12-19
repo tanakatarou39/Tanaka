@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Print the machine facts every validation result must carry.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+echo "date: $(date -Iseconds)"
+echo "repo_commit: $(git -C "$here" rev-parse HEAD 2>/dev/null)$(git -C "$here" diff --quiet 2>/dev/null || echo ' (dirty)')"
+. "$here/scripts/mesa_pin.env"; echo "emugallium_mesa_pin: $MESA_VERSION"
+echo "kernel: $(uname -r)"
+echo "os: $(. /etc/os-release; echo "$PRETTY_NAME")"
+echo "cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //') ($(nproc) threads)"
+echo "mem_total: $(grep MemTotal /proc/meminfo | awk '{print $2/1024/1024 " GiB"}')"
+echo "gpu:"; (lspci -nn 2>/dev/null | grep -iE 'vga|3d|display' | sed 's/^/  /') || echo "  (lspci missing)"
+echo "dri_nodes: $(ls /dev/dri 2>/dev/null | tr '\n' ' ')"
+echo "system_mesa_gl: $( (glxinfo -B 2>/dev/null || eglinfo -B 2>/dev/null) | grep -m1 -E 'OpenGL version string|OpenGL core profile version' | cut -d: -f2- | sed 's/^ //')"
+echo "system_vulkan: $(vulkaninfo --summary 2>/dev/null | grep -m1 -E 'driverInfo' | cut -d= -f2- | sed 's/^ //')"
+echo "llvm: $(llvm-config --version 2>/dev/null)"
+echo "cpu_governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)"
