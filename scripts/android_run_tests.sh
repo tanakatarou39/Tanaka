@@ -21,7 +21,7 @@ for drv in kgsl softpipe; do
 done
 # a crash (e.g. SIGSEGV) leaves a backtrace in the crash log; show only our programs' entries
 echo "== crash reports since $since (empty if none)"
-"$adb" shell "logcat -d -b crash -T '$since'" 2>/dev/null | awk '/Cmdline: .*(roundtrip|triangle)/{p=1} /^-+ beginning of|\*\*\* \*\*\* \*\*\*/{if(p)print "";p=0} p' | grep -E "Cmdline|signal|Abort|fault addr|#[0-9]+ pc|backtrace" | head -120 || true
+"$adb" shell "logcat -d -b main -b crash -T '$since' -s DEBUG" 2>/dev/null | awk '/Cmdline: .*(roundtrip|triangle)/{p=1} /^-+ beginning of|\*\*\* \*\*\* \*\*\*/{if(p)print "";p=0} p' | grep -E "Cmdline|signal|Abort|fault addr|#[0-9]+ pc|backtrace" | head -120 || true
 "$adb" pull "$dst/tri_kgsl.ppm" "$out/" >/dev/null 2>&1 || true
 "$adb" pull "$dst/tri_softpipe.ppm" "$out/" >/dev/null 2>&1 || true
 echo "images (if any) pulled to $out"

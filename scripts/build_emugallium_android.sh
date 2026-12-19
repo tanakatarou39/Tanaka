@@ -62,9 +62,11 @@ args=(--cross-file "$cross"
 # reconfigure from scratch when the options changed since the last run
 sig="$(printf '%s\n' "${args[@]}" | sha256sum | cut -c1-16)"
 if [ ! -f "$bld/build.ninja" ] || [ "$(cat "$bld/.emug-args" 2>/dev/null)" != "$sig" ]; then
-  wipe=(); [ -f "$bld/build.ninja" ] && wipe=(--wipe)
-  meson setup "${wipe[@]}" "$bld" "$src" "${args[@]}" 2>&1 | tee "$logdir/android-meson-setup-$stamp.log"
-  if ! grep -Eq "Dependency libdrm from subproject [^ ]+ found: YES" "$logdir/android-meson-setup-$stamp.log"; then
+  if [ -f "$bld/build.ninja" ]; then set -- --wipe; else set --; fi
+  meson setup "$@" "$bld" "$src" "${args[@]}" 2>&1 | tee "$logdir/android-meson-setup-$stamp.log"
+  # libdrm must come from Mesa's wrap (built inside the build folder); the
+  # meson log wording varies, so look at the generated build instead
+  if ! grep -q "subprojects/libdrm" "$bld/build.ninja"; then
     echo "error: libdrm was not built from Mesa's wrap (see the meson log above;" \
          "the first run downloads libdrm-2.4.123 from dri.freedesktop.org)" >&2
     exit 1

@@ -1,14 +1,17 @@
 # 検証依頼
 
-## 検証A1（4 回目）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
+## 検証A1（5 回目）: Android（Adreno / KGSL）で libemugallium を動かす最初の確認
 
-3 回目は softpipe が端末で合格（roundtrip 4/4、triangle 5/5）。kgsl は `invalid param id: 13` のあと
-Segmentation fault で落ちた。param 13（FD_UCHE_TRAP_BASE）は呼び出し側が失敗時の既定値を使うので原因ではない
-（表示だけ止めた、`mesa-patches/0004`）。落ちた場所はまだ分からないので、今回はクラッシュの backtrace を取る。
-- `android_run_tests.sh` が、このテストの実行中に端末の crash ログに残った roundtrip / triangle の
-  backtrace だけを表示する（logcat を読むだけ。消したり設定を変えたりはしない）。GPU の型番も表示する。
-- 3 回目の端末は Adreno 5xx 世代の可能性がある。使っている KGSL 層は主に 6xx/7xx で使われてきたもので、
-  5xx で動くかは確かめられていない。
+4 回目の backtrace で、kgsl が落ちる場所が分かった: freedreno のシェーダーコンパイラー（ir3）が
+ディスクキャッシュを作るときに、ライブラリの build id を読む（`ir3_disk_cache_init` → `build_id_length`）。
+こちらのビルドには build id が付いていなかったと見られ（NDK の clang は自分では付けない）、NULL を読んで落ちていた。
+Adreno の世代に関係なく起きる。今回のビルドに build id が付いたことも確かめてもらう（下の llvm-readelf）。
+- libemugallium を `--build-id=sha1` でリンクするようにした（ほかの Mesa のライブラリと同じ）。
+- 念のため、build id がないときはディスクキャッシュなしで続けるようにした（`mesa-patches/0005`）。
+- パッチの当て方を作り直した（`tools/mesa_patch_state.py`）。後のパッチが前のパッチで作ったファイルを
+  直すと、以前の確認方法では「当たっていない」と誤って判断し、途中まで当て直すことがあった。
+  今は全部を試してから当てるので、途中で止まってソースが崩れることはない。
+- ビルドスクリプトの終了コード 1 を直した（libdrm の確認を meson のログの文言ではなく生成物で見る）。
 
 公開ブランチの最新（この依頼文が入ったコミット）。ソースは直さない。PC にも端末にも何も入れず、設定も変えない。
 報告にホスト名・ユーザー名・個人のパス・端末のシリアル番号を書かない。
@@ -27,12 +30,15 @@ which glslangValidator
 `ANDROID_NDK_HOME` には既にある NDK のフォルダーを指定する。
 
 ### 1. 最新にして Android 向けにビルド
+`build_emugallium_android.sh` は、Mesa のソースにまだ当たっていないパッチ（0005）だけを当てる。
+「patches applied out of order」や「does not apply」で止まったら、ソースは変わっていないのでその出力を報告する。
 ```bash
 cd ~/dolphin-gallium-gh && git pull && git log --oneline -1
 export ANDROID_NDK_HOME=<既にある NDK のフォルダー>
 scripts/build_emugallium_android.sh ~/src/mesa-25.2.8 ~/build/emug-android
 scripts/build_tests_android.sh ~/build/emug-android ~/build/emug-android-tests
 file ~/build/emug-android-tests/libemugallium_dolphin.so
+"$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf -n ~/build/emug-android-tests/libemugallium_dolphin.so | grep -i "build id"
 ```
 初回は meson が Mesa 同梱の libdrm の wrap をダウンロードする（ビルドフォルダーの中だけ）。
 

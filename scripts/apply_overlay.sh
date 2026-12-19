@@ -41,13 +41,12 @@ if get_option('emugallium')
   subdir('targets/emugallium')
 endif
 HOOK
-# source patches (idempotent: skipped when already applied)
-for p in "$here"/mesa-patches/*.patch; do
-  [ -e "$p" ] || continue
-  if patch -d "$mesa" -p1 -R --dry-run -s -f < "$p" >/dev/null 2>&1; then
-    continue
-  fi
-  patch -d "$mesa" -p1 -s -f < "$p" || { echo "error: $p does not apply" >&2; exit 1; }
-  echo "applied $(basename "$p")"
-done
+# source patches: idempotent, and a patch is applied only after a clean dry run
+# (tools/mesa_patch_state.py explains why a per-patch reverse check is not enough)
+shopt -s nullglob
+patches=("$here"/mesa-patches/*.patch)
+shopt -u nullglob
+if [ ${#patches[@]} -gt 0 ]; then
+  python3 "$here/tools/mesa_patch_state.py" "$mesa" "${patches[@]}"
+fi
 echo "overlay applied to $mesa"

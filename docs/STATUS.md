@@ -43,7 +43,10 @@
   - Dolphin 側は `dlopen` で読み込む形（`EmugLoader.c`）。クラウドで、リンクしない Dolphin が
     実行時に読み込んで描画し、Vulkan と画素一致（gx_draws100、gx_draws2000）。
   - Android では設定値をシステムプロパティで渡せる（§7.7）。
-  - NDK ビルドと端末での実行は検証A1（`validation/request.md`）で PC から行う。
+  - NDK ビルドと端末での実行は検証A1（`validation/request.md`）で PC から行う。softpipe は端末で合格。
+    kgsl はシェーダーキャッシュの準備で落ちていたのを直した（`mesa-patches/0005`、build id 付きでリンク）。
+  - 対象の GPU は Adreno 6xx/7xx（freedreno の fd6 経路）。5xx は手元の端末で「動くか」までは見るが、
+    Dolphin が使う機能（描画パラメーターなど）が足りない可能性が高いので、5xx だけのための修正はしない。
 
 ## 目標と、それに合わせた計測
 

@@ -8,6 +8,9 @@
 - 3 回目（`mesa-patches/0003`: KGSL を DRM の調べ方から外す、null winsys を残す）: 端末（Adreno、Android 11）で
   **softpipe 合格**（roundtrip 4/4、triangle 5/5、初期化 47.7 ms、最初のフレーム 10.23 ms、20000 draws で 34.28 µs/draw）。
   kgsl は `invalid param id: 13`（FD_UCHE_TRAP_BASE、原因ではない）のあと Segmentation fault。4 回目で backtrace を取る。
+- 4 回目: 同じ端末（Adreno 506、Android 11）。softpipe 合格（33.34 µs/draw）。kgsl の backtrace は
+  `fd5_screen_init → ir3_screen_init → ir3_compiler_create → ir3_disk_cache_init → build_id_length`。
+  build id のないライブラリで NULL を読んでいた（世代に関係しない）→ `--build-id=sha1` でリンクし、`mesa-patches/0005` で安全側に。
 
 ## 検証#1 の結果（2026-12-19、PC セッションからチャンネル経由で受け取った要約）
 

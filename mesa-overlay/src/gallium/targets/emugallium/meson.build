@@ -9,7 +9,8 @@ libemugallium = shared_library(
   # libgalliumvl_stub: radeonsi references the video layer even with video off.
   link_with : [ libpipe_loader_static, libgallium, libgalliumvl_stub, libwsw, libswdri, libws_null, libswkmsdri ],
   gnu_symbol_visibility : 'hidden',
-  link_args : [ ld_args_gc_sections, '-Wl,--version-script=' + join_paths(meson.current_source_dir(), 'emugallium.sym') ],
+  # build id: ir3's shader disk cache keys on it (the NDK clang does not add one by itself)
+  link_args : [ ld_args_build_id, ld_args_gc_sections, '-Wl,--version-script=' + join_paths(meson.current_source_dir(), 'emugallium.sym') ],
   link_depends : files('emugallium.sym'),
   dependencies : [
     dep_libdrm, dep_llvm, dep_thread, idep_xmlconfig, idep_mesautil, idep_nir, idep_vtn,
